@@ -1,0 +1,21 @@
+[
+  {
+    "op": "return.add",
+    "kind": "compressor",
+    "as": "$parallel",
+    "name": "Parallel"
+  },
+  {
+    "op": "send.set",
+    "bus": "selected_track",
+    "destination": "$parallel",
+    "db": -15,
+    "pan": 0,
+    "pre": false
+  },
+  {
+    "op": "bus.set",
+    "bus": "$parallel",
+    "volume": -3
+  }
+]

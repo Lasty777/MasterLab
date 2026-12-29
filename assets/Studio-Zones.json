@@ -1,0 +1,43 @@
+[
+  {
+    "op": "track.add",
+    "name": "Multi",
+    "instrument": "multi",
+    "as": "$multi"
+  },
+  {
+    "op": "layer.add",
+    "track": "$multi",
+    "clip": "selected_clip",
+    "name": "Soft",
+    "root": 60
+  },
+  {
+    "op": "layer.add",
+    "track": "$multi",
+    "copy": 0,
+    "name": "Open"
+  },
+  {
+    "op": "layer.map",
+    "track": "$multi",
+    "layout": "velocity",
+    "fade": 20
+  },
+  {
+    "op": "layer.set",
+    "track": "$multi",
+    "index": 0,
+    "filter": "low_pass",
+    "cutoff": 2300,
+    "gain": -3
+  },
+  {
+    "op": "layer.set",
+    "track": "$multi",
+    "index": 1,
+    "attack": 5,
+    "release": 230,
+    "gain": -3
+  }
+]

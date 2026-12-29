@@ -1,0 +1,38 @@
+#include <winver.h>
+1 ICON "MasterLab.ico"
+1 VERSIONINFO
+FILEVERSION 2,0,0,0
+PRODUCTVERSION 2,0,0,0
+FILEFLAGSMASK 0x3fL
+FILEFLAGS 0
+FILEOS VOS_NT_WINDOWS32
+FILETYPE VFT_APP
+FILESUBTYPE 0
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904B0"
+        BEGIN
+            VALUE "CompanyName", "MasterLab"
+            VALUE "ProductName", "MasterLab"
+            VALUE "ProductVersion", "2.0.0"
+            VALUE "FileVersion", "2.0.0"
+#ifdef ML_PLUGIN_PROCESS
+            VALUE "FileDescription", "MasterLab Plug-in Host"
+            VALUE "InternalName", "MasterLabHost"
+#elif defined(ML_DEVICE_PROCESS)
+            VALUE "FileDescription", "MasterLab Audio Interface"
+            VALUE "InternalName", "MasterLabIO"
+            VALUE "OriginalFilename", "MasterLabIO.exe"
+#else
+            VALUE "FileDescription", "MasterLab Audio Studio"
+            VALUE "InternalName", "MasterLab"
+            VALUE "OriginalFilename", "MasterLab.exe"
+#endif
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x409, 1200
+    END
+END

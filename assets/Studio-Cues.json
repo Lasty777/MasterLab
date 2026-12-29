@@ -1,0 +1,33 @@
+{
+  "action": "batch",
+  "ops": [
+    {
+      "op": "track.add",
+      "as": "$input"
+    },
+    {
+      "op": "media.import",
+      "track": "$input",
+      "file": "A.wav",
+      "as": "$a"
+    },
+    {
+      "op": "media.import",
+      "track": "$input",
+      "file": "B.wav",
+      "as": "$b"
+    }
+  ],
+  "measure": {
+    "type": "transitions",
+    "automix": {
+      "clips": [
+        "$a",
+        "$b"
+      ],
+      "style": "bass",
+      "bars": 8,
+      "level": -16
+    }
+  }
+}

@@ -1,0 +1,23 @@
+[
+  {
+    "op": "track.add",
+    "instrument": "drums",
+    "name": "Kit",
+    "as": "$drums"
+  },
+  {
+    "op": "pattern.add",
+    "kit": "$drums",
+    "name": "Kit 01",
+    "length": 16,
+    "grid": 4,
+    "as": "$pattern"
+  },
+  {
+    "op": "pattern.insert",
+    "pattern": "$pattern",
+    "bar": 1,
+    "copies": 4,
+    "link": true
+  }
+]

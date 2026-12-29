@@ -1,0 +1,18 @@
+[
+  {
+    "op": "clip.stems",
+    "clip": "selected_clip",
+    "mode": "vocals",
+    "mute": true,
+    "track_as": [
+      "$voice",
+      "$backing"
+    ],
+    "as": "$stems"
+  },
+  {
+    "op": "bus.set",
+    "bus": "$voice",
+    "volume": -1.5
+  }
+]

@@ -1,0 +1,10 @@
+[
+  {
+    "op": "clip.to_midi",
+    "clip": "selected_clip",
+    "mode": "melody",
+    "expression": true,
+    "mute": true,
+    "as": "$melody"
+  }
+]

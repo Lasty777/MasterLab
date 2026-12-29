@@ -1,0 +1,42 @@
+MasterLab 2.0
+
+This distribution uses the following third-party components. Copyright notices
+and license texts accompany this file or the corresponding fonts in assets.
+
+* SDL 3.4.22, zlib, https://libsdl.org
+* Dear ImGui, MIT, https://github.com/ocornut/imgui
+* miniaudio, MIT-0 or public domain, https://miniaud.io
+* stb_vorbis by Sean Barrett, MIT or public domain
+* stb_image 2.34 by Sean Barrett, MIT, https://github.com/nothings/stb
+  Revision 1da9ade1e66195252114f5da497f244704a6c58d, JPEG and PNG only.
+* nlohmann/json, MIT, https://json.nlohmann.me
+* Steinberg VST 3 pluginterfaces, MIT. VST is a trademark of Steinberg
+  Media Technologies GmbH, registered in Europe and other countries.
+* Signalsmith Stretch and Signalsmith Linear, MIT,
+  https://github.com/Signalsmith-Audio
+* Inter and JetBrains Mono fonts, SIL Open Font License, and Lucide icons.
+* libFLAC 1.5.0, BSD, https://xiph.org/flac
+* LAME MP3 encoder 3.100, LGPL. https://lame.sourceforge.io and www.mp3dev.org
+  LAME is a separate, replaceable dynamic library in the distribution.
+* The separate FFmpeg n8.1.3 executable uses FFmpeg code licensed under the
+  LGPL v2.1 or later. https://ffmpeg.org
+  Built without GPL or nonfree options and with libopus 1.5.2, libvorbis 1.3.7 and
+  libogg 1.3.6 (BSD). https://www.xiph.org/downloads/
+  Original matching sources are supplied alongside the application in
+  third_party/packages. See tools/build-converter.sh and tools/Codecs.cmake
+  in the source distribution for the build configuration. The LGPL libraries
+  may be replaced, modified and debugged per the accompanying LGPL terms.
+* Optional CPU stem separation uses ONNX Runtime 1.23.2 (MIT) from
+  https://github.com/microsoft/onnxruntime and HTDemucs 6S from
+  https://github.com/facebookresearch/demucs (MIT). ONNX export by
+  StemSplit (MIT), https://huggingface.co/StemSplitio/htdemucs-6s-onnx
+  revision 49df9b6989cf2150840ea65b0bef77a2e471b678.
+  MasterLab replaces the FFT wrappers with native code and evaluates
+  attention per head. The learned weights are unchanged. See
+  tools/prepare-model.mjs and src/audio/demucs.cpp.
+
+- cwASIO, compatible driver interface headers for the optional Windows
+  audio process, copyright 2024 Stefan Heinzmann (MIT, see cwASIO.txt).
+  https://github.com/s13n/cwASIO/tree/a7f1080f3b38df6cd750ffc042f883a24d17ad5d
+  ASIO is a trademark of Steinberg Media Technologies GmbH. No Steinberg
+  ASIO SDK or audio hardware drivers are distributed with MasterLab.

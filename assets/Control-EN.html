@@ -1,0 +1,632 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>MasterLab · AI &amp; Scripts</title><link rel="icon" href="masterlab.png"><link rel="stylesheet" href="guide.css"><style>pre{overflow:auto;line-height:1.6;background:#0d1219;color:#b1ebdf;border:1px solid #293440;padding:18px;border-radius:8px;font-size:14px}blockquote{padding-left:18px;margin:15px 0;border-left:3px solid #66dbbc}section.cmd{padding:18px 0;margin:0;border-bottom:1px solid #343646}h3{margin:0;font:600 16px monospace;color:#74e9c6}h3 span{color:#c3afff;float:right;font:500 13px monospace}.fields{line-height:1.9}.fields code{font:13px monospace;background:#2c303f;color:#cfc4f2;padding:3px 6px;border-radius:4px}</style></head><body><header><img src="masterlab.png" alt=""><b>MasterLab</b><span>2.0 / AI &amp; Scripts</span><a href="Control-RU.html">Русский</a></header><main><aside><strong>Contents</strong><a href="#connect">Connect</a><a href="#folder">Exchange folder</a><a href="#script">Editor</a><a href="#stage">A/B review</a><a href="#skills">Examples</a><a href="#run">Commands</a><a href="#offline">Offline</a><a href="#mcp">MCP clients</a><a href="#api">Reference</a><a href="#ops">Operations</a><a href="#notes">Limits</a><a href="Guide-EN.html">← User guide</a></aside><article><h1>AI &amp; Scripts</h1><p class="lead">Live projects, offline processing and local MCP</p><section id="connect"><h2>First connection</h2><p>Open the intended project, press <kbd>Ctrl + Shift + Y</kbd> and select an access level. Give an assistant with computer access the status command using Copy status command. It contains the absolute executable path. Chats without computer access require a compatible local MCP client or manually pasting JSON.</p><p><strong>Example request</strong></p><blockquote>Use MasterLabCtl to inspect this project. Compare loudness and true peak before and after a gentle master around −14 LUFS with a −1 dBTP ceiling. If the result passes, save a separate project copy and 24-bit WAV without replacing my originals.</blockquote><img class="preview" src="view-control-EN.png" alt="AI &amp; Scripts"></section>
+<section id="folder"><h2>File and session access</h2><p>Read exposes project structure, file names and parameters. Edit adds editing, focus and playback controls. Edit and files allows exchange with the selected directory. This permission covers local processes running under your account. Click Disconnect or right-click the AI badge. Access is reset when changing project or exiting.</p><p>Put media in the Exchange folder or choose a different local folder with the ellipsis button. Use a simple name like Input.wav with no directory components. Each task creates a new, individually numbered MasterLab subdirectory. Move the entire folder including Media to transfer a collected project.</p></section>
+<section id="script"><h2>A script in the studio</h2><p>Use the Script tab. Paste an array of operations or open one of the files below. Check runs the operations on a copy. Measure also analyzes the candidate. Apply adds a single undo entry. Close the window and press Ctrl + Z to undo.</p><p>The first example adds an equalizer before the last limiter.</p><p><a href="Studio-EQ.json">Studio-EQ.json</a></p><pre>[
+  {
+    "op": "effect.add",
+    "bus": "master",
+    "kind": "eq",
+    "as": "$tone"
+  },
+  {
+    "op": "eq.band",
+    "device": "$tone",
+    "band": 2,
+    "hz": 310,
+    "db": -1.5,
+    "q": 1.1
+  },
+  {
+    "op": "eq.band",
+    "device": "$tone",
+    "band": 7,
+    "type": "high_shelf",
+    "hz": 9500,
+    "db": 0.8
+  }
+]</pre><p>The second example uses your own A.wav and B.wav files. Place them in the chosen folder and enable file access for local scripts if needed. No external connection is required.</p><p><a href="Studio-AutoMix.json">Studio-AutoMix.json</a></p><pre>[
+  {
+    "op": "track.add",
+    "as": "$input"
+  },
+  {
+    "op": "media.import",
+    "track": "$input",
+    "file": "A.wav",
+    "as": "$a"
+  },
+  {
+    "op": "media.import",
+    "track": "$input",
+    "file": "B.wav",
+    "as": "$b"
+  },
+  {
+    "op": "automix",
+    "clips": [
+      "$a",
+      "$b"
+    ],
+    "style": "bass",
+    "bars": 8,
+    "level": -16,
+    "find": true
+  }
+]</pre><h3>Evaluate transitions before mixing</h3><p>Place A.wav and B.wav together. Set --folder to their directory. This offline example reports the transitions in a temporary project and produces no audio files. In an open project use the read-only <code>measure</code> action with the same type and automix fields, replacing aliases in clips with the actual IDs.</p><p><a href="Studio-Cues.json">Studio-Cues.json</a></p><pre>{
+  "action": "batch",
+  "ops": [
+    {
+      "op": "track.add",
+      "as": "$input"
+    },
+    {
+      "op": "media.import",
+      "track": "$input",
+      "file": "A.wav",
+      "as": "$a"
+    },
+    {
+      "op": "media.import",
+      "track": "$input",
+      "file": "B.wav",
+      "as": "$b"
+    }
+  ],
+  "measure": {
+    "type": "transitions",
+    "automix": {
+      "clips": [
+        "$a",
+        "$b"
+      ],
+      "style": "bass",
+      "bars": 8,
+      "level": -16
+    }
+  }
+}</pre><pre>MasterLabCtl --project new --folder "Mix" run assets/Studio-Cues.json</pre><p>Read measurements.decks for tempo and key confidence, loudness and suggested gain. Each entry under measurements.transitions contains original and options. Apply the same automix settings with <code>"pairs":[{"choice":2}]</code>, one item per transition. For manual times use e.g. <code>"pairs":[{"out":12,"in":1.5,"cross":55}]</code> in seconds from each clip start. Results include positions after limiting to available audio. Pairs follow the final order after organize. Scores are estimates. Check the transition by ear.</p></section>
+<section id="stage"><h2>Listen to a proposed mix</h2><p>On Connection choose Copy assistant prompt. Paste the instructions into a chat with computer access and add your task. For example, ask to reduce hum in the selected clip and prepare a preview without applying it.</p><p>For a local preview open Script and choose Review A/B. The studio uses the first 120 seconds of your selection at most, or the first 30 seconds if there is no selection.</p><img src="view-review-EN.png" alt="A/B" loading="lazy"><p>Press Space to audition. A selects the original, B the proposal and D the difference. Click the waveform to seek. Level match turns down the louder version for listening only. LUFS-I and dBTP are displayed without this adjustment and describe the preview interval. Apply B commits the entire edit. Discard keeps the original project.</p><p>For direct control replace VERSION with the version string from status. Stage creates a temporary proposal. Use job or --wait until state=done. Pass the proposal string from the result to review. Job and proposal IDs are different. Staging never starts audio playback.</p><pre>{
+  "action": "stage",
+  "version": "VERSION",
+  "label": "A/B",
+  "ops": [
+    {
+      "op": "effect.add",
+      "bus": "master",
+      "kind": "eq",
+      "as": "$tone"
+    },
+    {
+      "op": "eq.band",
+      "device": "$tone",
+      "band": 2,
+      "hz": 310,
+      "db": -1.5,
+      "q": 1.1
+    },
+    {
+      "op": "eq.band",
+      "device": "$tone",
+      "band": 7,
+      "type": "high_shelf",
+      "hz": 9500,
+      "db": 0.8
+    }
+  ]
+}</pre><pre>{
+  "action": "review",
+  "version": "VERSION",
+  "id": "PROPOSAL",
+  "command": "show"
+}</pre><p>One proposal can be active per project. Compare again after editing the project or changing selection. Use review with accept or discard to resolve the proposal. Only the local editor can accept drafts prepared manually. Disconnecting leaves the decision with the user. Run measure with type=quality for the entire project after accepting.</p></section>
+<section id="skills"><h2>Audio and MIDI workflows</h2><p>Open the following files from the Script tab. Select the input clip or place the required files in the exchange folder. Separation and repair write new recordings and require file access. Review A/B lets you accept the result without repeating the processing.</p><h3>Recover project media</h3><p>Run <code>inspect media</code> for file names and asset IDs. Place moved files at the top level of the exchange folder. The sample below recovers exact matches there. To choose a file, use <code>media.relink</code> with the <code>asset</code> ID and new <code>file</code> name. Run recovery separately before processing an incomplete project. You can validate the repair or save a new copy. Check <code>missing</code> and inspect the new copy again.</p><p><a href="Studio-Locate.json">Studio-Locate.json</a></p><pre>[
+  {
+    "op": "media.locate"
+  }
+]</pre><pre>MasterLabCtl --project "Mix.mlab" --folder "Media" --save "Mix 02" run assets/Studio-Locate.json</pre><h3>Stereo analysis and peak detection</h3><p>In the open project <code>inspect meters</code> returns the current scope source and output_peaks. The valid flag is false when no FFT has been computed. Use the script below to scan the entire song. Supply from and to in seconds to limit the scan or reference from 0 to 5 to scan a reference file.</p><p><a href="Studio-Stereo.json">Studio-Stereo.json</a></p><pre>{
+  "action": "measure",
+  "type": "stereo"
+}</pre><pre>MasterLabCtl --project "Mix.mlab" run assets/Studio-Stereo.json</pre><p>Read measurements.stereo for Mid and Side energy, mono_change_db, frequency bands and up to 12 phase_events. The detector flags 200 ms intervals below −0.15 correlation and above −70 dBFS RMS. The peaks array provides hz, estimated q and time in seconds. Audition that position before changing the EQ. Some fields are null for silence.</p><h3>Vocals and backing · Demucs</h3><p><a href="Studio-Vocals.json">Studio-Vocals.json</a></p><pre>[
+  {
+    "op": "clip.stems",
+    "clip": "selected_clip",
+    "mode": "vocals",
+    "mute": true,
+    "track_as": [
+      "$voice",
+      "$backing"
+    ],
+    "as": "$stems"
+  },
+  {
+    "op": "bus.set",
+    "bus": "$voice",
+    "volume": -1.5
+  }
+]</pre><h3>Reduce 50 Hz hum</h3><p><a href="Studio-Hum.json">Studio-Hum.json</a></p><pre>[
+  {
+    "op": "clip.repair",
+    "clip": "selected_clip",
+    "mode": "hum",
+    "mains": 50,
+    "harmonics": 6,
+    "bandwidth": 1.5,
+    "amount": 0.86
+  }
+]</pre><h3>Clip to 16 pads</h3><p><a href="Studio-Pads.json">Studio-Pads.json</a></p><pre>[
+  {
+    "op": "clip.slice",
+    "clip": "selected_clip",
+    "as": "$kit",
+    "clip_as": "$pattern",
+    "count": 16,
+    "root": 36
+  },
+  {
+    "op": "sample.set",
+    "track": "$kit",
+    "key": 36,
+    "name": "01",
+    "fade_out": 2
+  }
+]</pre><h3>Audio to MIDI</h3><p><a href="Studio-Melody.json">Studio-Melody.json</a></p><pre>[
+  {
+    "op": "clip.to_midi",
+    "clip": "selected_clip",
+    "mode": "melody",
+    "expression": true,
+    "mute": true,
+    "as": "$melody"
+  }
+]</pre><h3>Align two tracks</h3><p><a href="Studio-Align.json">Studio-Align.json</a></p><pre>[
+  {
+    "op": "id.bind",
+    "kind": "track",
+    "index": 0,
+    "as": "$a"
+  },
+  {
+    "op": "id.bind",
+    "kind": "track",
+    "index": 1,
+    "as": "$b"
+  },
+  {
+    "op": "track.align",
+    "track": "$b",
+    "anchor": "$a",
+    "window_ms": 25
+  }
+]</pre><h3>Album metadata</h3><p><a href="Studio-Album.json">Studio-Album.json</a></p><pre>[
+  {
+    "op": "album.set",
+    "artist": "Artist",
+    "title": "Album",
+    "date": "2026"
+  },
+  {
+    "op": "album.append",
+    "files": [
+      "A.wav",
+      "B.wav"
+    ],
+    "gap": -1,
+    "match": true
+  }
+]</pre><h3>Voice ducks the backing</h3><p><a href="Studio-Ducking.json">Studio-Ducking.json</a></p><pre>[
+  {
+    "op": "id.bind",
+    "kind": "track",
+    "index": 0,
+    "as": "$voice"
+  },
+  {
+    "op": "id.bind",
+    "kind": "track",
+    "index": 1,
+    "as": "$bed"
+  },
+  {
+    "op": "mod.add",
+    "bus": "$bed",
+    "wave": "follower",
+    "source": "$voice",
+    "target": "volume",
+    "attack": 7,
+    "release": 280,
+    "highpass": 100,
+    "floor": -48,
+    "ceiling": -17,
+    "relative": true,
+    "low": 0,
+    "high": -8
+  }
+]</pre><h3>Tempo ramp and signature change</h3><p><a href="Studio-Tempo.json">Studio-Tempo.json</a></p><pre>[
+  {
+    "op": "tempo.replace",
+    "points": [
+      {
+        "beat": 0,
+        "bpm": 100,
+        "ramp": true
+      },
+      {
+        "beat": 16,
+        "bpm": 128,
+        "numerator": 7,
+        "denominator": 8
+      },
+      {
+        "beat": 30,
+        "bpm": 120,
+        "numerator": 4,
+        "denominator": 4
+      }
+    ],
+    "move_automation": true,
+    "move_markers": true
+  },
+  {
+    "op": "marker.add",
+    "bar": 5,
+    "title": "7/8"
+  }
+]</pre><h3>Audio clip pulse</h3><p><a href="Studio-Clip.json">Studio-Clip.json</a></p><pre>[
+  {
+    "op": "envelope.set",
+    "clip": "selected_clip",
+    "target": "gain",
+    "period": 1,
+    "offset": 0,
+    "enabled": true,
+    "loop": true,
+    "points": [
+      {
+        "phase": 0,
+        "value": -7,
+        "bend": 0.4
+      },
+      {
+        "phase": 0.36,
+        "value": 0,
+        "bend": -0.2
+      },
+      {
+        "phase": 0.9,
+        "value": 0
+      },
+      {
+        "phase": 1,
+        "value": -7
+      }
+    ]
+  }
+]</pre><h3>Soften resonances</h3><p><a href="Studio-Spectral.json">Studio-Spectral.json</a></p><pre>[
+  {
+    "op": "effect.add",
+    "bus": "master",
+    "kind": "spectral",
+    "fft": 4096,
+    "as": "$air",
+    "params": {
+      "0": 0,
+      "1": 47,
+      "2": -52,
+      "3": 2.5,
+      "4": 9,
+      "5": 180,
+      "6": 600,
+      "7": 16500,
+      "8": 78,
+      "9": 2,
+      "10": 4300,
+      "11": 1.5,
+      "12": 1.2
+    }
+  }
+]</pre><h3>Slide crossfade · 150 ms</h3><p><a href="Studio-Crossfade.json">Studio-Crossfade.json</a></p><pre>[
+  {
+    "op": "clip.crossfade",
+    "clip": "selected_clip",
+    "slide": true,
+    "length": 0.15,
+    "auto": true
+  }
+]</pre><h3>Link to a muted copy</h3><p><a href="Studio-Link.json">Studio-Link.json</a></p><pre>[
+  {
+    "op": "track.add",
+    "name": "Double",
+    "as": "$double"
+  },
+  {
+    "op": "clip.copy",
+    "clip": "selected_clip",
+    "track": "$double",
+    "as": "$layer"
+  },
+  {
+    "op": "clip.set",
+    "clip": "$layer",
+    "mute": true
+  },
+  {
+    "op": "link.set",
+    "name": "A + B",
+    "tracks": [
+      "selected_track",
+      "$double"
+    ],
+    "edges": true,
+    "levels": false,
+    "takes": false
+  }
+]</pre><h3>Note slide and pressure · MPE</h3><p><a href="Studio-MPE.json">Studio-MPE.json</a></p><pre>[
+  {
+    "op": "notes.expression",
+    "clip": "selected_clip",
+    "slide": [
+      {
+        "phase": 0,
+        "value": 55,
+        "bend": -0.22
+      },
+      {
+        "phase": 0.42,
+        "value": 94,
+        "bend": 0.35
+      },
+      {
+        "phase": 1,
+        "value": 64
+      }
+    ],
+    "pressure": [
+      {
+        "phase": 0,
+        "value": 0
+      },
+      {
+        "phase": 0.18,
+        "value": 68
+      },
+      {
+        "phase": 0.81,
+        "value": 84,
+        "bend": -0.2
+      },
+      {
+        "phase": 1,
+        "value": 16
+      }
+    ]
+  }
+]</pre><h3>Return compression</h3><p><a href="Studio-Send.json">Studio-Send.json</a></p><pre>[
+  {
+    "op": "return.add",
+    "kind": "compressor",
+    "as": "$parallel",
+    "name": "Parallel"
+  },
+  {
+    "op": "send.set",
+    "bus": "selected_track",
+    "destination": "$parallel",
+    "db": -15,
+    "pan": 0,
+    "pre": false
+  },
+  {
+    "op": "bus.set",
+    "bus": "$parallel",
+    "volume": -3
+  }
+]</pre><h3>Vocal gain riding</h3><p><a href="Studio-Rider.json">Studio-Rider.json</a></p><pre>[
+  {
+    "op": "gain.ride",
+    "bus": "selected_track",
+    "mode": "balance",
+    "amount": 74,
+    "speed": 360,
+    "up": 6,
+    "down": 9,
+    "protect": 80,
+    "floor": -51,
+    "headroom": -2
+  }
+]</pre><h3>Eight drum rows</h3><p><a href="Studio-Pattern.json">Studio-Pattern.json</a></p><pre>[
+  {
+    "op": "track.add",
+    "instrument": "drums",
+    "name": "Kit",
+    "as": "$drums"
+  },
+  {
+    "op": "pattern.add",
+    "kit": "$drums",
+    "name": "Kit 01",
+    "length": 16,
+    "grid": 4,
+    "as": "$pattern"
+  },
+  {
+    "op": "pattern.insert",
+    "pattern": "$pattern",
+    "bar": 1,
+    "copies": 4,
+    "link": true
+  }
+]</pre><h3>Balance channels</h3><p><a href="Studio-Balance.json">Studio-Balance.json</a></p><pre>[
+  {
+    "op": "mix.balance",
+    "mode": "relative",
+    "scope": "tracks",
+    "strength": 60,
+    "limit": 5,
+    "headroom": -3,
+    "floor": -55,
+    "verify": true
+  }
+]</pre><h3>Two layers from a clip</h3><p><a href="Studio-Zones.json">Studio-Zones.json</a></p><pre>[
+  {
+    "op": "track.add",
+    "name": "Multi",
+    "instrument": "multi",
+    "as": "$multi"
+  },
+  {
+    "op": "layer.add",
+    "track": "$multi",
+    "clip": "selected_clip",
+    "name": "Soft",
+    "root": 60
+  },
+  {
+    "op": "layer.add",
+    "track": "$multi",
+    "copy": 0,
+    "name": "Open"
+  },
+  {
+    "op": "layer.map",
+    "track": "$multi",
+    "layout": "velocity",
+    "fade": 20
+  },
+  {
+    "op": "layer.set",
+    "track": "$multi",
+    "index": 0,
+    "filter": "low_pass",
+    "cutoff": 2300,
+    "gain": -3
+  },
+  {
+    "op": "layer.set",
+    "track": "$multi",
+    "index": 1,
+    "attack": 5,
+    "release": 230,
+    "gain": -3
+  }
+]</pre><p>In the ducking example, track one controls the gain of track two from its pre-rack signal. Select a spoken phrase for A/B review. Press Ctrl + Shift + U on track two to set depth and release. mod.print converts the movement into an automation lane for the entire arrangement.</p><p>The alignment example compares the first two tracks. If correlation is ambiguous try a different interval using from and to. For a read-only assessment use measure with type=phase and two distinct track and anchor IDs. Check markers before album delivery. Render using export with mode=album.</p></section>
+<section id="run"><h2>Control the current project</h2><p>Run from the application directory. In PowerShell use the following commands.</p><pre>.\MasterLabCtl.exe status
+.\MasterLabCtl.exe inspect tracks
+.\MasterLabCtl.exe inspect catalog
+.\MasterLabCtl.exe describe eq.band
+.\MasterLabCtl.exe --wait run .\assets\Studio-Candidate.json</pre><p>On Linux use ./MasterLabCtl. On macOS use MasterLab.app/Contents/MacOS/MasterLabCtl. This example returns measurements without changing the open project.</p><p><a href="Studio-Candidate.json">Studio-Candidate.json</a></p><pre>{
+  "action": "measure",
+  "type": "quality",
+  "ops": [
+    {
+      "op": "master.assist",
+      "style": "natural",
+      "target": -14,
+      "ceiling": -1,
+      "budget": 3
+    }
+  ]
+}</pre><p>Get a fresh version from status before applying. Pass it as a string, change action to apply and remove the measurement field type. Without --wait an asynchronous command returns an id. Read the result with MasterLabCtl job and this id. Wait for state=done and check ok. A running response means work is still in progress.</p><pre>{
+  "action": "apply",
+  "version": "VERSION_FROM_STATUS",
+  "label": "Balance",
+  "ops": [
+    { "op": "bus.set", "bus": "selected_track", "volume": -4 }
+  ]
+}</pre></section>
+<section id="offline"><h2>Working without a window</h2><p>Use --project with a saved .mlab path or new. This loads an independent project in memory without connecting to an open window. For file access, choose an existing --folder and place Input.wav in it. For video change the file name in the JSON to Input.mp4, for instance.</p><pre>.\MasterLabCtl.exe --project new --folder "D:\Audio" run .\assets\Studio-Batch.json
+.\MasterLabCtl.exe --project "D:\Mix\Session.mlab" inspect tracks</pre><p><a href="Studio-Batch.json">Studio-Batch.json</a></p><pre>{
+  "action": "batch",
+  "ops": [
+    {
+      "op": "project.set",
+      "title": "Studio master"
+    },
+    {
+      "op": "track.add",
+      "as": "$audio"
+    },
+    {
+      "op": "media.import",
+      "track": "$audio",
+      "file": "Input.wav"
+    },
+    {
+      "op": "master.level",
+      "target": -16,
+      "ceiling": -1
+    }
+  ],
+  "measure": {
+    "type": "quality"
+  },
+  "save": {
+    "name": "Master",
+    "collect": true
+  },
+  "exports": [
+    {
+      "name": "Master",
+      "format": 1,
+      "verify": true,
+      "report": true
+    },
+    {
+      "name": "Preview",
+      "format": 7,
+      "verify": true
+    }
+  ]
+}</pre><p>The batch action takes optional ops and at least one of measure, save, exports. Completed outputs remain available if a later format fails. Check ok and outputs. Offline mode also supports individual status, inspect, check, measure, save_copy and export actions. Jobs run sequentially.</p><h3>Run editor scripts from the command line</h3><p>Use <code>inspect session</code> for an overview of routing, chains, sends and nearby clips. Pass IDs as strings. Each page contains up to 32 channels. Set <code>offset</code> to the returned <code>next</code> value to continue and supply a position in seconds, beats or bars.</p><p>Offline <code>run</code> accepts the same array of operations as the editor. By default it checks the script and returns a <code>candidate</code>. Add <code>--save</code> and <code>--folder</code> to create a separate folder containing a new project file. The copy references existing media by default. Add <code>--collect</code> to collect the media alongside it. The original project stays untouched.</p><pre>.\MasterLabCtl.exe --project new run .\assets\Studio-Pattern.json
+.\MasterLabCtl.exe --project "D:\Mix\Session.mlab" inspect session
+.\MasterLabCtl.exe --project "D:\Mix\Session.mlab" --track "#1" --folder "D:\Audio" --save "Mix B" --collect run .\assets\Studio-Send.json</pre><p>Use <code>--track</code>, <code>--clip</code> and <code>--device</code> to set <code>selected_track</code>, <code>selected_clip</code> and <code>selected_device</code>. Supply an ID, an exact unique name or a one-based position such as <code>"#1"</code>. Prefix a numeric name with <code>name:</code>. Selecting a clip by position requires a track. A device position applies to that track or to the master if no track is selected.</p><p>With --project new the optional starter field accepts master, beat, poly, mix, vocals, live, speech or picture. The example uses your own Voice.mp4 file to create a project and two audio formats. id.bind assigns a reusable alias to the first track in the starter.</p><p><a href="Studio-Podcast.json">Studio-Podcast.json</a></p><pre>{
+  "action": "batch",
+  "starter": "speech",
+  "ops": [
+    {
+      "op": "id.bind",
+      "kind": "track",
+      "index": 0,
+      "as": "$lead"
+    },
+    {
+      "op": "media.import",
+      "track": "$lead",
+      "file": "Voice.mp4"
+    },
+    {
+      "op": "master.level",
+      "target": -16,
+      "ceiling": -1.5
+    }
+  ],
+  "save": {
+    "name": "Session",
+    "collect": true
+  },
+  "measure": {
+    "type": "quality"
+  },
+  "exports": [
+    {
+      "name": "Voice",
+      "format": 1,
+      "verify": true,
+      "report": true
+    },
+    {
+      "name": "Preview",
+      "format": 6,
+      "verify": true
+    }
+  ]
+}</pre></section>
+<section id="mcp"><h2>Local MCP server</h2><p>Copy MCP configuration places a mcpServers object on the clipboard with the installed MasterLabCtl path. Use it with a client supporting local stdio. For a form-based client, enter the executable path and the single argument --mcp. No cloud API key is required by MasterLab.</p><pre>{
+  "mcpServers": {
+    "masterlab": {
+      "command": "C:/PATH/MasterLabCtl.exe",
+      "args": ["--mcp"]
+    }
+  }
+}</pre><p>MCP tools use the masterlab_ prefix, for example masterlab_status. Omit action from MCP arguments. The server handles the initialize handshake as well as requests with 2026-07-28 metadata.</p></section>
+<section id="api"><h2>Commands and parameters</h2><p>Commands are JSON objects with an action field. The chips under each description list accepted properties. Omit optional settings as needed. The read, edit or files tag indicates the minimum permission.</p><section class="cmd" id="cmd-status"><h3>status<span>read</span></h3><p>Read connection mode, current project version, transport, selection, meters and active job. Get a fresh version before editing. In live mode performance reports UI timing, renderer, DSP load and buffer underruns.</p></section><section class="cmd" id="cmd-inspect"><h3>inspect<span>read</span></h3><p>Read the project. Choose overview, session, tracks, returns, sends, links, clips, takes, devices, params, catalog, plugins, notes, patterns, pattern_rows, pattern_steps, expression, clip_envelopes, cc, lanes, points, macros, modulators, markers, versions, scenes, references, formats, files, media, samples, layers, warp, tuning, transforms, variations, album, tempo, scales or meters. Use bus for clips/devices/lanes/macros/modulators, clip for notes/cc, device or kind for params. Use string IDs and page with offset/limit. Use bus for layers or samples and clip for warp and tuning. To convert positions, inspect tempo with time (seconds), beat (quarters from zero) or bar (from 1). For clip_envelopes use clip, plus optional target to list points. For takes supply bus. Links lists edit groups. Use clip and note IDs to read expression, optional target pitch/slide/pressure. For sends use bus for a single source or omit to list the entire matrix. For pattern_rows use pattern. For pattern_steps use pattern and zero-based row. Start with session to see the mix, ID and routing map, device chains, sends and up to eight nearby clips per track at time, beat or bar. Limit 32 buses per page. Use media to list project sources with asset IDs, file names and missing flags. Files lists the exchange folder. In a running session meters includes recent master levels and scope with the current source, FFT mode and output_peaks.</p><div class="fields"><code>view</code> <code>bus</code> <code>clip</code> <code>device</code> <code>kind</code> <code>offset</code> <code>limit</code> <code>param</code> <code>target</code> <code>time</code> <code>beat</code> <code>bar</code> <code>note</code> <code>pattern</code> <code>row</code></div></section><section class="cmd" id="cmd-describe"><h3>describe<span>read</span></h3><p>Get the supported edit operations, field names, units, limits and examples. Pass op to focus on one command. No project needed.</p><div class="fields"><code>op</code></div></section><section class="cmd" id="cmd-check"><h3>check<span>read</span></h3><p>Validate a transaction on a private copy. Starts a job which returns the diff and new IDs. Does not edit the project.</p><div class="fields"><code>version</code> <code>label</code> <code>ops</code></div></section><section class="cmd" id="cmd-apply"><h3>apply<span>edit</span></h3><p>Apply ordered operations as one undoable edit using a current version. Prefer check first. Poll job until completion.</p><div class="fields"><code>version</code> <code>label</code> <code>ops</code></div></section><section class="cmd" id="cmd-measure"><h3>measure<span>read</span></h3><p>Measure the current mix or a candidate edit. Use type mix, rhythm, pitch, spectrum, stereo, quality, channels or phase. Optional bus solos one path. For rhythm/pitch specify an audio clip. Read the resulting job. Phase compares track with anchor over up to 12 seconds. Both IDs are strings. Use type channels with an optional balance object (mix.balance options except from/to/tail) to inspect channel reports and preview static trims without applying them. Spectrum and stereo return measurements.stereo with energy, balance, mono_change_db, nine frequency bands, phase_events and peaks with hz, time and q. With reference (0-5) the configured source range is used. Times are absolute seconds. For type transitions pass automix with clips and optional automix settings (except mute/start). Returns analysis and up to 5 ranked cue pairs, with no edits or new audio.</p><div class="fields"><code>version</code> <code>ops</code> <code>from</code> <code>to</code> <code>tail</code> <code>bus</code> <code>clip</code> <code>type</code> <code>reference</code> <code>track</code> <code>anchor</code> <code>channel</code> <code>window_ms</code> <code>fractional</code> <code>balance</code> <code>automix</code></div></section><section class="cmd" id="cmd-save_copy"><h3>save_copy<span>files</span></h3><p>Write a new project copy under the exchange folder without replacing the open project. Use collect=true for media portability. Poll job.</p><div class="fields"><code>version</code> <code>name</code> <code>collect</code></div></section><section class="cmd" id="cmd-export"><h3>export<span>files</span></h3><p>Render mode mix, tracks, groups, returns, midi or album. Optional ops preview edits without committing. Album renders a continuous 44.1 kHz master with depth 16 or 24, CUE and QC. Set split=true and a supported track format from inspect formats. Poll job. When verify is enabled, guard or normalize retries the encode if decoded peaks exceed the ceiling. Mix results include encoder_passes, encoder_trim_db and initial_peak_dbtp (null without verification). Returns writes one wet stem for each active return before the master.</p><div class="fields"><code>version</code> <code>name</code> <code>ops</code> <code>from</code> <code>to</code> <code>tail</code> <code>format</code> <code>rate</code> <code>normalize</code> <code>guard</code> <code>verify</code> <code>report</code> <code>dither</code> <code>shaped</code> <code>mode</code> <code>split</code> <code>depth</code></div></section><section class="cmd" id="cmd-transport"><h3>transport<span>edit</span></h3><p>Control playback with play, pause, stop, seek, scene or arrangement. This may play sound. Recording is unavailable here.</p><div class="fields"><code>version</code> <code>command</code> <code>seconds</code> <code>scene</code></div></section><section class="cmd" id="cmd-focus"><h3>focus<span>edit</span></h3><p>Focus an existing object. Choose tab devices, mixer, spectrum, spectrogram, loudness, piano, steps or clip.</p><div class="fields"><code>version</code> <code>bus</code> <code>device</code> <code>clip</code> <code>tab</code></div></section><section class="cmd" id="cmd-history"><h3>history<span>edit</span></h3><p>Undo or redo one edit with command undo or redo, using the current project version. This can affect manual changes.</p><div class="fields"><code>version</code> <code>command</code></div></section><section class="cmd" id="cmd-job"><h3>job<span>read</span></h3><p>Read progress or final result of a job. Pass the exact string id returned by the command. Do not retry an edit on a timeout without checking status.</p><div class="fields"><code>id</code></div></section><section class="cmd" id="cmd-cancel"><h3>cancel<span>read</span></h3><p>Request cancellation of the specified running control job. Check job to confirm.</p><div class="fields"><code>id</code></div></section><section class="cmd" id="cmd-stage"><h3>stage<span>edit</span></h3><p>Prepare one mix proposal without applying it. Produce time-aligned A/B previews and measurements over from..to seconds, 30 s by default, up to 120 s. Poll job to get the proposal ID. Keep the current project version until review.</p><div class="fields"><code>version</code> <code>ops</code> <code>label</code> <code>from</code> <code>to</code></div></section><section class="cmd" id="cmd-review"><h3>review<span>edit</span></h3><p>Review the exact staged ID. show opens the panel. a, b and difference play audio, stop stops preview. match=true matches listening loudness. accept commits the prepared mix as one edit. discard removes the proposal. No automatic playback.</p><div class="fields"><code>version</code> <code>id</code> <code>command</code> <code>match</code></div></section></section>
+<section id="ops"><h2>Editing operations</h2><p>Use op for the operation name. All IDs are strings. Reserved IDs are master, return_a…return_l, selected_track, selected_clip and selected_device. The as property assigns an alias beginning with $ for the current transaction. Indices start at zero. Timeline positions are seconds. MIDI note positions and lengths are quarter notes local to the clip.</p><section class="cmd" id="cmd-project.set"><h3>project.set<span>edit</span></h3><p>Set title, tempo 30..320, meter, integrated LUFS target -36..-5, true peak ceiling -12..0, loop in seconds. MIDI follows tempo.</p><div class="fields"><code>title</code> <code>bpm</code> <code>numerator</code> <code>denominator</code> <code>root</code> <code>scale</code> <code>target</code> <code>ceiling</code> <code>loop</code> <code>loop_start</code> <code>loop_end</code></div></section><section class="cmd" id="cmd-track.add"><h3>track.add<span>edit</span></h3><p>Create a track. Instruments include sine, triangle, saw, square, keys, drums, pads and multi. For Poly or VSTi add the generator as an effect.</p><div class="fields"><code>as</code> <code>name</code> <code>instrument</code> <code>color</code> <code>output</code></div></section><section class="cmd" id="cmd-track.move"><h3>track.move<span>edit</span></h3><p>Move a track to a zero-based track index.</p><div class="fields"><code>track</code> <code>index</code></div></section><section class="cmd" id="cmd-track.remove"><h3>track.remove<span>edit</span></h3><p>Remove a track and its clips. Clear related sidechains and input assignments.</p><div class="fields"><code>track</code></div></section><section class="cmd" id="cmd-group.add"><h3>group.add<span>edit</span></h3><p>Create a group. Optional output is a parent group ID or master.</p><div class="fields"><code>as</code> <code>name</code> <code>output</code></div></section><section class="cmd" id="cmd-group.remove"><h3>group.remove<span>edit</span></h3><p>Ungroup. Children route to the parent.</p><div class="fields"><code>bus</code></div></section><section class="cmd" id="cmd-bus.set"><h3>bus.set<span>edit</span></h3><p>Change channel settings. Levels in dB, pan and crossfade -1..1, width 0..2, sends 0..1, track delay ±250 ms, cross_group -1/0/1. output accepts master or a group. Master cross_law is power, linear, full, soft, overlap, dip or cut. Gain trim is independent of the channel volume, -24..24 dB.</p><div class="fields"><code>bus</code> <code>name</code> <code>volume</code> <code>pan</code> <code>width</code> <code>mute</code> <code>solo</code> <code>mono</code> <code>invert</code> <code>bypass</code> <code>send_a</code> <code>send_b</code> <code>pre_a</code> <code>pre_b</code> <code>delay_ms</code> <code>output</code> <code>cross_group</code> <code>crossfade</code> <code>cross_law</code> <code>trim</code></div></section><section class="cmd" id="cmd-track.set"><h3>track.set<span>edit</span></h3><p>Set track instrument, color and synth envelope. Use effect.add to activate Poly or a scanned VST instrument.</p><div class="fields"><code>track</code> <code>instrument</code> <code>color</code> <code>attack</code> <code>release</code> <code>tune</code></div></section><section class="cmd" id="cmd-media.import"><h3>media.import<span>files</span></h3><p>Import a relative audio/video filename from the authorized folder into a track. Video stream is the zero-based audio stream. MIDI files create their own tracks. Instead of start, use beat (absolute quarters from zero) or bar (from 1). MIDI adopts its tempo on an empty timeline by default. Override with tempo true or false.</p><div class="fields"><code>as</code> <code>track</code> <code>file</code> <code>start</code> <code>scene</code> <code>session_only</code> <code>stream</code> <code>name</code> <code>beat</code> <code>bar</code> <code>tempo</code></div></section><section class="cmd" id="cmd-reference.set"><h3>reference.set<span>files</span></h3><p>Import audio/video into reference 0..5 and select it. file must be inside the exchange folder.</p><div class="fields"><code>index</code> <code>file</code> <code>stream</code> <code>gain</code> <code>offset</code></div></section><section class="cmd" id="cmd-reference.select"><h3>reference.select<span>edit</span></h3><p>Select a loaded reference by index.</p><div class="fields"><code>index</code></div></section><section class="cmd" id="cmd-clip.add"><h3>clip.add<span>edit</span></h3><p>Create a MIDI clip. Start in seconds, length in quarter notes. Instead of start, use beat (absolute quarters from zero) or bar (from 1).</p><div class="fields"><code>as</code> <code>track</code> <code>start</code> <code>beats</code> <code>name</code> <code>scene</code> <code>session_only</code> <code>beat</code> <code>bar</code></div></section><section class="cmd" id="cmd-clip.set"><h3>clip.set<span>edit</span></h3><p>Edit a clip or move to another track. Times in seconds, speed 0.0625..16. Curves line, power, smooth, equal_power, equal_s or root. Use curve_in / curve_out for individual edges, bend_in / bend_out -0.98..0.98. Scene -1 unassigns. Instead of start, use beat (absolute quarters from zero) or bar (from 1).</p><div class="fields"><code>clip</code> <code>name</code> <code>start</code> <code>duration</code> <code>offset</code> <code>gain</code> <code>fade_in</code> <code>fade_out</code> <code>curve</code> <code>mute</code> <code>reverse</code> <code>speed</code> <code>scene</code> <code>session_only</code> <code>track</code> <code>beat</code> <code>bar</code> <code>curve_in</code> <code>curve_out</code> <code>bend_in</code> <code>bend_out</code></div></section><section class="cmd" id="cmd-clip.copy"><h3>clip.copy<span>edit</span></h3><p>Duplicate a clip, optionally changing track or position. Generates independent note IDs. Instead of start, use beat (absolute quarters from zero) or bar (from 1).</p><div class="fields"><code>as</code> <code>clip</code> <code>track</code> <code>start</code> <code>scene</code> <code>session_only</code> <code>name</code> <code>beat</code> <code>bar</code></div></section><section class="cmd" id="cmd-clip.split"><h3>clip.split<span>edit</span></h3><p>Split at an absolute time in seconds. as refers to the right part. Optional zero_ms 0..100 snaps an audio cut to a nearby zero crossing. Curved fades are sliced with their phase preserved.</p><div class="fields"><code>as</code> <code>clip</code> <code>at</code> <code>zero_ms</code></div></section><section class="cmd" id="cmd-clip.trim"><h3>clip.trim<span>edit</span></h3><p>Keep only the absolute interval [from,to] in seconds. Preserves source media.</p><div class="fields"><code>clip</code> <code>from</code> <code>to</code></div></section><section class="cmd" id="cmd-clip.remove"><h3>clip.remove<span>edit</span></h3><p>Remove one clip from the arrangement and session.</p><div class="fields"><code>clip</code></div></section><section class="cmd" id="cmd-clip.silence"><h3>clip.silence<span>edit</span></h3><p>Trim edge silence by dB threshold and margin in seconds.</p><div class="fields"><code>clip</code> <code>threshold</code> <code>margin</code></div></section><section class="cmd" id="cmd-clip.stretch"><h3>clip.stretch<span>files</span></h3><p>Render an independent time and pitch edit to a new float file. Use semitones -24..24 and boolean formants.</p><div class="fields"><code>clip</code> <code>duration</code> <code>semitones</code> <code>formants</code></div></section><section class="cmd" id="cmd-clip.tune"><h3>clip.tune<span>files</span></h3><p>Detect monophonic pitch and correct to the project scale. Amounts in percent, transpose in semitones, reference 400..480 Hz. guide accepts a MIDI track. range auto/voice/bass/high. channel auto/left/right/side. Customize detected notes with [{index,target,bypass}], target is a MIDI pitch.</p><div class="fields"><code>clip</code> <code>strength</code> <code>flatten</code> <code>glide</code> <code>transpose</code> <code>preserve</code> <code>reference</code> <code>gate</code> <code>minimum</code> <code>guide</code> <code>certainty</code> <code>channel</code> <code>range</code> <code>formants</code> <code>notes</code></div></section><section class="cmd" id="cmd-track.crossfade"><h3>track.crossfade<span>edit</span></h3><p>Set fades on adjacent overlapping clips up to seconds.</p><div class="fields"><code>track</code> <code>seconds</code></div></section><section class="cmd" id="cmd-notes.write"><h3>notes.write<span>edit</span></h3><p>Append notes, or replace with replace=true. notes are {beat,length,key,velocity?,chance?,mute?,deviation?,release?}. Beats local to clip. MIDI keys 0..127, velocity 1..127, chance 0..1. Optional signed velocity deviation -126..126 and release velocity 0..127. Each note may include an expression object with pitch, slide and pressure lanes as in notes.expression.</p><div class="fields"><code>clip</code> <code>notes</code> <code>replace</code></div></section><section class="cmd" id="cmd-notes.set"><h3>notes.set<span>edit</span></h3><p>Change selected MIDI notes by string IDs. Times in quarter notes. Optional signed velocity deviation -126..126 and release velocity 0..127. Optional expression with pitch, slide and pressure lanes as in notes.expression.</p><div class="fields"><code>clip</code> <code>ids</code> <code>beat</code> <code>length</code> <code>key</code> <code>velocity</code> <code>chance</code> <code>mute</code> <code>deviation</code> <code>release</code> <code>expression</code></div></section><section class="cmd" id="cmd-notes.remove"><h3>notes.remove<span>edit</span></h3><p>Delete selected notes by their IDs.</p><div class="fields"><code>clip</code> <code>ids</code></div></section><section class="cmd" id="cmd-notes.adjust"><h3>notes.adjust<span>edit</span></h3><p>Transpose, move by beats, scale velocity or length, and quantize with a beat step and strength 0..1. Applies to all notes when ids is absent. Optional signed velocity deviation -126..126 and release velocity 0..127.</p><div class="fields"><code>clip</code> <code>ids</code> <code>transpose</code> <code>move</code> <code>velocity_scale</code> <code>length_scale</code> <code>quantize</code> <code>strength</code> <code>deviation</code> <code>release</code></div></section><section class="cmd" id="cmd-cc.write"><h3>cc.write<span>edit</span></h3><p>Write CC 0..127, pitch bend 128, pressure 129, program change 130 or poly pressure 131..258. points are {beat,value}. Values 0..127 or 0..16383 for bend.</p><div class="fields"><code>clip</code> <code>controller</code> <code>points</code> <code>replace</code></div></section><section class="cmd" id="cmd-effect.add"><h3>effect.add<span>edit</span></h3><p>Insert a built-in from inspect catalog or kind plugin using an index in inspect plugins. params maps zero-based indices to actual values. mix 0..1. Inserts before a final limiter by default. kind spectral supports fft 512, 1024, 2048, 4096, 8192 or 16384.</p><div class="fields"><code>as</code> <code>bus</code> <code>kind</code> <code>index</code> <code>plugin</code> <code>enabled</code> <code>mix</code> <code>params</code> <code>phase</code> <code>oversampling</code> <code>sidechain</code> <code>fft</code></div></section><section class="cmd" id="cmd-effect.set"><h3>effect.set<span>edit</span></h3><p>Set device options. Use inspect params for ranges. VST parameters use 0..1. sidechain is a track ID or none. phase 0..3, oversampling 1/2/4/8. kind spectral supports fft 512, 1024, 2048, 4096, 8192 or 16384.</p><div class="fields"><code>device</code> <code>enabled</code> <code>mix</code> <code>params</code> <code>phase</code> <code>oversampling</code> <code>sidechain</code> <code>fft</code></div></section><section class="cmd" id="cmd-effect.move"><h3>effect.move<span>edit</span></h3><p>Reorder a serial effect within its bus. Use chain.assign to move effects into parallel chains.</p><div class="fields"><code>device</code> <code>index</code></div></section><section class="cmd" id="cmd-effect.remove"><h3>effect.remove<span>edit</span></h3><p>Remove a device and its assignments. Children of a removed rack become serial.</p><div class="fields"><code>device</code></div></section><section class="cmd" id="cmd-eq.band"><h3>eq.band<span>edit</span></h3><p>Set one EQ band 0..7. Types bell, low_shelf, high_shelf, high_pass, low_pass, notch, band_pass. Channels stereo, mid, side, left, right.</p><div class="fields"><code>device</code> <code>band</code> <code>hz</code> <code>db</code> <code>q</code> <code>type</code> <code>channel</code> <code>enabled</code></div></section><section class="cmd" id="cmd-chain.set"><h3>chain.set<span>edit</span></h3><p>Set a parallel rack to blend, sum, zones, mid_side, left_right, bands2, bands3 or bands4. Use count 2..4, cuts in Hz, names and equal-power option.</p><div class="fields"><code>device</code> <code>mode</code> <code>count</code> <code>cuts</code> <code>power</code> <code>names</code> <code>reset_zones</code></div></section><section class="cmd" id="cmd-chain.assign"><h3>chain.assign<span>edit</span></h3><p>Move a device into a parallel rack identified by parent. Set branch to A, B, C, D, before or after.</p><div class="fields"><code>device</code> <code>parent</code> <code>branch</code></div></section><section class="cmd" id="cmd-macro.set"><h3>macro.set<span>edit</span></h3><p>Set macro 0..15, value 0..100. Direct automation takes precedence.</p><div class="fields"><code>bus</code> <code>index</code> <code>value</code> <code>name</code> <code>protect</code></div></section><section class="cmd" id="cmd-macro.map"><h3>macro.map<span>edit</span></h3><p>Map a parameter or -1 for mix to macro index 0..15. Macro endpoints in percent. VST mapping ranges use 0..100.</p><div class="fields"><code>device</code> <code>param</code> <code>index</code> <code>low</code> <code>high</code> <code>curve</code> <code>start</code> <code>end</code></div></section><section class="cmd" id="cmd-macro.unmap"><h3>macro.unmap<span>edit</span></h3><p>Remove a macro assignment.</p><div class="fields"><code>device</code> <code>param</code></div></section><section class="cmd" id="cmd-automation.write"><h3>automation.write<span>edit</span></h3><p>Write a lane with {time,value,bend?,hold?} points. Targets volume, pan, width, send_a through send_l, parameter, macro, crossfade, trim. Times in seconds, bend -0.985..0.985. Use device and param for a device, param for a macro.</p><div class="fields"><code>bus</code> <code>target</code> <code>device</code> <code>param</code> <code>points</code> <code>replace</code> <code>enabled</code></div></section><section class="cmd" id="cmd-automation.remove"><h3>automation.remove<span>edit</span></h3><p>Remove the specified automation lane.</p><div class="fields"><code>bus</code> <code>target</code> <code>device</code> <code>param</code></div></section><section class="cmd" id="cmd-marker.add"><h3>marker.add<span>edit</span></h3><p>Insert a marker at a position in seconds. Instead of time, use beat (absolute quarters from zero) or bar (from 1).</p><div class="fields"><code>time</code> <code>title</code> <code>artist</code> <code>isrc</code> <code>beat</code> <code>bar</code></div></section><section class="cmd" id="cmd-marker.remove"><h3>marker.remove<span>edit</span></h3><p>Remove the marker at the given index.</p><div class="fields"><code>index</code></div></section><section class="cmd" id="cmd-scene.set"><h3>scene.set<span>edit</span></h3><p>Edit scene 0..63. Optional color -1..7 and stop_empty. The same follow options as clip.follow are available.</p><div class="fields"><code>index</code> <code>name</code> <code>color</code> <code>stop_empty</code> <code>follow</code> <code>repeats</code> <code>chance</code> <code>jump</code> <code>beats</code></div></section><section class="cmd" id="cmd-mix.store"><h3>mix.store<span>edit</span></h3><p>Capture the current mix in slot 0..3, replacing that slot.</p><div class="fields"><code>index</code> <code>name</code></div></section><section class="cmd" id="cmd-mix.recall"><h3>mix.recall<span>edit</span></h3><p>Restore a mix snapshot to the master only or to all matching channels.</p><div class="fields"><code>index</code> <code>master_only</code></div></section><section class="cmd" id="cmd-master.level"><h3>master.level<span>edit</span></h3><p>Measure and adjust the final limiter to the desired loudness and ceiling.</p><div class="fields"><code>target</code> <code>ceiling</code></div></section><section class="cmd" id="cmd-master.assist"><h3>master.assist<span>edit</span></h3><p>Build a measured master. Styles natural, warm, presence, punch, speech, level, reference, combined.</p><div class="fields"><code>style</code> <code>target</code> <code>ceiling</code> <code>tone</code> <code>compression</code> <code>center</code> <code>width</code> <code>budget</code> <code>clean_dc</code></div></section><section class="cmd" id="cmd-master.match"><h3>master.match<span>edit</span></h3><p>Add a graphic EQ matching the selected reference, before the final limiter. amount 0..1, smoothing 0..5, limit 0..12 dB.</p><div class="fields"><code>amount</code> <code>smooth</code> <code>limit</code> <code>low</code> <code>high</code></div></section><section class="cmd" id="cmd-automix"><h3>automix<span>files</span></h3><p>Mix 2..64 audio clips. Optional bpm array per clip (null detects). Styles smart, blend, bass, filter, echo, cut. Speed smart, ramp or free. find=true picks cues by energy and rhythm. pairs is one entry per transition in final order. Each may be null or override style/speed/bars/meter/seconds/frequency, with either choice (0 original, 1..5 ranked) or manual out/in in source clip seconds and cross in %. match, skip, markers and mute default true.</p><div class="fields"><code>clips</code> <code>bpm</code> <code>style</code> <code>speed</code> <code>bars</code> <code>meter</code> <code>seconds</code> <code>cross</code> <code>frequency</code> <code>level</code> <code>organize</code> <code>match</code> <code>skip</code> <code>markers</code> <code>find</code> <code>pairs</code> <code>mute</code> <code>start</code></div></section><section class="cmd" id="cmd-clip.stems"><h3>clip.stems<span>files</span></h3><p>Separate into a new group. Modes vocals (voice/backing), four (drums/bass/other/vocals), six (+guitar/piano), mid_side, transients, bands. Mute original by default. as names the group. track_as and clip_as are arrays of aliases, one per output. The first three modes use local Demucs.</p><div class="fields"><code>clip</code> <code>as</code> <code>name</code> <code>mode</code> <code>mute</code> <code>reconstruct</code> <code>threads</code> <code>low</code> <code>high</code> <code>track_as</code> <code>clip_as</code></div></section><section class="cmd" id="cmd-clip.repair"><h3>clip.repair<span>files</span></h3><p>Render band, noise, click, hum, dc or declip. Channel stereo, left, right, mid or side. Local seconds, amount 0..1, frequency in Hz, gain db -96..18. Noise reduction learns a profile from noise_from..noise_to in this clip. Hum defaults to 50 Hz and 6 harmonics. Declipping uses threshold in dBFS.</p><div class="fields"><code>clip</code> <code>mode</code> <code>channel</code> <code>from</code> <code>to</code> <code>fade_ms</code> <code>amount</code> <code>fft</code> <code>low</code> <code>high</code> <code>feather</code> <code>db</code> <code>noise_from</code> <code>noise_to</code> <code>sensitivity</code> <code>limit</code> <code>mains</code> <code>bandwidth</code> <code>harmonics</code> <code>threshold</code></div></section><section class="cmd" id="cmd-clip.warp"><h3>clip.warp<span>files</span></h3><p>Time-stretch from the original recording. Set length in beats and either ordered interior markers [{source,beat}] in source seconds and quarter notes or a quantize step in beats, strength 0..1. follow keeps the clip in tempo. Pass markers=[] for a straight stretch.</p><div class="fields"><code>clip</code> <code>beats</code> <code>markers</code> <code>quantize</code> <code>strength</code> <code>semitones</code> <code>formants</code> <code>follow</code></div></section><section class="cmd" id="cmd-clip.unwarp"><h3>clip.unwarp<span>edit</span></h3><p>Restore the original section of an audio clip with a valid Warp map.</p><div class="fields"><code>clip</code></div></section><section class="cmd" id="cmd-clip.untune"><h3>clip.untune<span>edit</span></h3><p>Recover the uncorrected source of an untrimmed pitch-edited clip.</p><div class="fields"><code>clip</code></div></section><section class="cmd" id="cmd-clip.to_midi"><h3>clip.to_midi<span>edit</span></h3><p>Create a muted MIDI track from a monophonic melody or detected hits. Modes melody or hits. Optional expression adds pitch bends. For hits set key 0..127. as names the new track. clip_as names its pattern.</p><div class="fields"><code>clip</code> <code>as</code> <code>clip_as</code> <code>name</code> <code>mode</code> <code>mute</code> <code>expression</code> <code>key</code> <code>channel</code> <code>range</code> <code>gate</code> <code>certainty</code> <code>minimum</code> <code>reference</code></div></section><section class="cmd" id="cmd-clip.slice"><h3>clip.slice<span>edit</span></h3><p>Make a pad kit and trigger pattern, muting the original by default. Use count 1..92 for even slices, points for ordered interior boundaries in clip seconds, or omit both to detect transients. Optional root MIDI key (default 36).</p><div class="fields"><code>clip</code> <code>as</code> <code>clip_as</code> <code>name</code> <code>mute</code> <code>root</code> <code>count</code> <code>points</code> <code>gap_ms</code></div></section><section class="cmd" id="cmd-sample.load"><h3>sample.load<span>files</span></h3><p>Load a sample from the exchange folder. A MIDI key selects a pad, omitting key assigns the keyboard sampler. stream is a zero-based audio stream.</p><div class="fields"><code>track</code> <code>key</code> <code>file</code> <code>stream</code> <code>name</code></div></section><section class="cmd" id="cmd-sample.set"><h3>sample.set<span>edit</span></h3><p>Assign an audio clip or edit a zone on a pad (key 0..127) or keyboard (no key). Positions 0..1 of source, times ms, pan -100..100, gain dB, tuning semitones. Modes gate, one_shot, loop, ping_pong. Filters off, low_pass, high_pass, band_pass.</p><div class="fields"><code>track</code> <code>key</code> <code>clip</code> <code>name</code> <code>mode</code> <code>start</code> <code>end</code> <code>loop_start</code> <code>loop_end</code> <code>crossfade</code> <code>gain</code> <code>pan</code> <code>tune</code> <code>root</code> <code>speed</code> <code>reverse</code> <code>attack</code> <code>decay</code> <code>sustain</code> <code>release</code> <code>velocity</code> <code>filter</code> <code>cutoff</code> <code>resonance</code> <code>choke</code> <code>fade_in</code> <code>fade_out</code></div></section><section class="cmd" id="cmd-sample.clear"><h3>sample.clear<span>edit</span></h3><p>Remove a pad by key, or clear the keyboard sampler when key is omitted. Leaves the source recording intact.</p><div class="fields"><code>track</code> <code>key</code></div></section><section class="cmd" id="cmd-track.align"><h3>track.align<span>edit</span></h3><p>Align the track to a different anchor track using post-effect correlation. Reads up to 12 seconds. Channel auto/mid/left/right/side. Searches ±window_ms (up to 250 ms). Refuses ambiguous matches unless force=true. Use measure with type phase for a preview.</p><div class="fields"><code>track</code> <code>anchor</code> <code>from</code> <code>to</code> <code>channel</code> <code>window_ms</code> <code>fractional</code> <code>force</code></div></section><section class="cmd" id="cmd-track.copy"><h3>track.copy<span>edit</span></h3><p>Duplicate the track, rack, automation, sampler and plug-in instances. Use clips=false to copy only the setup. Hardware MIDI output is cleared.</p><div class="fields"><code>track</code> <code>as</code> <code>name</code> <code>clips</code> <code>mute</code></div></section><section class="cmd" id="cmd-track.freeze"><h3>track.freeze<span>files</span></h3><p>Cache a track including devices before its fader for low CPU usage. Keep original clips and devices for unfreezing.</p><div class="fields"><code>track</code></div></section><section class="cmd" id="cmd-track.unfreeze"><h3>track.unfreeze<span>edit</span></h3><p>Return to live processing of a frozen track.</p><div class="fields"><code>track</code></div></section><section class="cmd" id="cmd-time.edit"><h3>time.edit<span>edit</span></h3><p>Insert, remove or repeat time across the whole arrangement, including automation, markers and loops. Modes insert, remove, repeat. Specify bounds in seconds.</p><div class="fields"><code>mode</code> <code>from</code> <code>to</code></div></section><section class="cmd" id="cmd-time.consolidate"><h3>time.consolidate<span>files</span></h3><p>Consolidate an arrangement interval, without channel effects, from track to through (inclusive). Audio and MIDI remain separate. as names the first new clip.</p><div class="fields"><code>track</code> <code>through</code> <code>from</code> <code>to</code> <code>as</code></div></section><section class="cmd" id="cmd-clip.follow"><h3>clip.follow<span>edit</span></h3><p>Set the clip follow action to loop, stop, next, previous, first, last, jump, any, other or restart. Repeats 1..128, chance 0..100, jump index 0..63. beats=0 uses clip length.</p><div class="fields"><code>clip</code> <code>follow</code> <code>repeats</code> <code>chance</code> <code>jump</code> <code>beats</code></div></section><section class="cmd" id="cmd-notes.transform"><h3>notes.transform<span>edit</span></h3><p>Apply one of the MIDI transformations listed by inspect transforms. params maps indices to actual values. Optional selected IDs, style index, steps per beat and seed. groove is an audio or MIDI clip ID.</p><div class="fields"><code>clip</code> <code>kind</code> <code>ids</code> <code>style</code> <code>division</code> <code>params</code> <code>seed</code> <code>groove</code> <code>root</code> <code>scale</code></div></section><section class="cmd" id="cmd-notes.arp"><h3>notes.arp<span>edit</span></h3><p>Print enabled arpeggiators to editable notes on a new track. Mutes the source clip by default and disables arpeggiators on the copy.</p><div class="fields"><code>clip</code> <code>as</code> <code>clip_as</code> <code>name</code> <code>mute</code></div></section><section class="cmd" id="cmd-macro.variation"><h3>macro.variation<span>edit</span></h3><p>Manage macro states with store, recall, morph, clear or random. Slots 0..7, morph from index to to with amount 0..1. Random amount 0..100. Protected dials keep their values.</p><div class="fields"><code>bus</code> <code>mode</code> <code>index</code> <code>to</code> <code>amount</code> <code>name</code> <code>seed</code></div></section><section class="cmd" id="cmd-marker.set"><h3>marker.set<span>edit</span></h3><p>Edit a marker by index. Moving it can change its index. Pass null to clear optional artist or ISRC.</p><div class="fields"><code>index</code> <code>time</code> <code>title</code> <code>artist</code> <code>isrc</code></div></section><section class="cmd" id="cmd-reference.edit"><h3>reference.edit<span>edit</span></h3><p>Edit reference level, alignment, weight 0..1 and interval in source seconds. from=to=0 selects the whole recording.</p><div class="fields"><code>index</code> <code>gain</code> <code>offset</code> <code>from</code> <code>to</code> <code>weight</code></div></section><section class="cmd" id="cmd-album.set"><h3>album.set<span>edit</span></h3><p>Set album metadata. barcode is a valid UPC or EAN. Use null to clear a field.</p><div class="fields"><code>title</code> <code>artist</code> <code>genre</code> <code>date</code> <code>barcode</code></div></section><section class="cmd" id="cmd-album.artwork"><h3>album.artwork<span>files</span></h3><p>Choose a local JPEG or PNG cover from the exchange folder or file=null to detach.</p><div class="fields"><code>file</code></div></section><section class="cmd" id="cmd-album.append"><h3>album.append<span>files</span></h3><p>Build an album montage from ordered media filenames. gap in seconds (-15..30). A negative value crossfades imported files. Use match to balance loudness and peaks.</p><div class="fields"><code>files</code> <code>gap</code> <code>match</code></div></section><section class="cmd" id="cmd-id.bind"><h3>id.bind<span>edit</span></h3><p>Name an existing object by zero-based index. kind track or group uses project order. kind device or clip requires bus. Later operations can reuse the resulting alias even if order changes.</p><div class="fields"><code>as</code> <code>kind</code> <code>index</code> <code>bus</code></div></section><section class="cmd" id="cmd-mod.add"><h3>mod.add<span>edit</span></h3><p>Add one of eight modulators on bus, optional $alias and initial mod.map fields. wave sine/triangle/pulse/rise/fall/hold/drift/shape/follower. sync with beats (quarter notes) or frequency Hz. phase 0..360°, skew ±98, restart in quarters or 0, smooth/attack/release ms, steps 0..64. Shape curve [ {x:0..1,y:0..1,bend:-0.99..0.99,hold:bool} ], starts at 0 and ends at 1. Follower source track or self, detector peak/rms/mid/side/left/right, gain/floor/ceiling dB, highpass/lowpass Hz.</p><div class="fields"><code>bus</code> <code>as</code> <code>wave</code> <code>name</code> <code>enabled</code> <code>sync</code> <code>frequency</code> <code>beats</code> <code>phase</code> <code>skew</code> <code>smooth</code> <code>restart</code> <code>steps</code> <code>gain</code> <code>attack</code> <code>release</code> <code>highpass</code> <code>lowpass</code> <code>floor</code> <code>ceiling</code> <code>seed</code> <code>source</code> <code>detector</code> <code>curve</code> <code>target</code> <code>param</code> <code>low</code> <code>high</code> <code>relative</code> <code>active</code></div></section><section class="cmd" id="cmd-mod.set"><h3>mod.set<span>edit</span></h3><p>Update mod by ID on bus. Optional position sets processing order, starting at 0. wave sine/triangle/pulse/rise/fall/hold/drift/shape/follower. sync with beats (quarter notes) or frequency Hz. phase 0..360°, skew ±98, restart in quarters or 0, smooth/attack/release ms, steps 0..64. Shape curve [ {x:0..1,y:0..1,bend:-0.99..0.99,hold:bool} ], starts at 0 and ends at 1. Follower source track or self, detector peak/rms/mid/side/left/right, gain/floor/ceiling dB, highpass/lowpass Hz.</p><div class="fields"><code>bus</code> <code>mod</code> <code>wave</code> <code>name</code> <code>enabled</code> <code>sync</code> <code>frequency</code> <code>beats</code> <code>phase</code> <code>skew</code> <code>smooth</code> <code>restart</code> <code>steps</code> <code>gain</code> <code>attack</code> <code>release</code> <code>highpass</code> <code>lowpass</code> <code>floor</code> <code>ceiling</code> <code>seed</code> <code>source</code> <code>detector</code> <code>curve</code> <code>position</code></div></section><section class="cmd" id="cmd-mod.map"><h3>mod.map<span>edit</span></h3><p>Connect mod to volume (-72..12 dB), pan (-1..1), width (0..2), send_a through send_l (0..1) or macro (param 0..15, 0..100%). low/high are absolute endpoints or offsets from existing automation when relative=true. Use active=false to suspend this link.</p><div class="fields"><code>bus</code> <code>mod</code> <code>target</code> <code>param</code> <code>low</code> <code>high</code> <code>relative</code> <code>active</code></div></section><section class="cmd" id="cmd-mod.unmap"><h3>mod.unmap<span>edit</span></h3><p>Disconnect one mixer or macro destination. Use param for a macro.</p><div class="fields"><code>bus</code> <code>mod</code> <code>target</code> <code>param</code></div></section><section class="cmd" id="cmd-mod.remove"><h3>mod.remove<span>edit</span></h3><p>Remove the specified modulator and its links. Existing automation is preserved.</p><div class="fields"><code>bus</code> <code>mod</code></div></section><section class="cmd" id="cmd-mod.print"><h3>mod.print<span>edit</span></h3><p>Render all active modulators and existing automation of one destination into an editable lane for the entire arrangement. Bypass the printed links, leaving the other links live. target is the same as mod.map. param is required for a macro.</p><div class="fields"><code>bus</code> <code>target</code> <code>param</code></div></section><section class="cmd" id="cmd-tempo.replace"><h3>tempo.replace<span>edit</span></h3><p>Replace the song tempo map. Ascending points use beat (quarters from zero), bpm 30..320, optional numerator+denominator for a new bar, ramp to next point linear in real time. Start at beat zero. Linked audio needs files mode. Optional move_audio, move_automation and move_markers default off, move_loop defaults on.</p><div class="fields"><code>points</code> <code>move_audio</code> <code>move_automation</code> <code>move_markers</code> <code>move_loop</code></div></section><section class="cmd" id="cmd-tempo.set"><h3>tempo.set<span>edit</span></h3><p>Insert or change one point. Beat is an absolute quarter. Set inherit true to remove its meter change. Linked audio needs files mode. Optional move_audio, move_automation and move_markers default off, move_loop defaults on.</p><div class="fields"><code>beat</code> <code>bpm</code> <code>numerator</code> <code>denominator</code> <code>ramp</code> <code>inherit</code> <code>move_audio</code> <code>move_automation</code> <code>move_markers</code> <code>move_loop</code></div></section><section class="cmd" id="cmd-tempo.remove"><h3>tempo.remove<span>edit</span></h3><p>Remove one point at its absolute beat. Keep the point at beat zero. Linked audio needs files mode. Optional move_audio, move_automation and move_markers default off, move_loop defaults on.</p><div class="fields"><code>beat</code> <code>move_audio</code> <code>move_automation</code> <code>move_markers</code> <code>move_loop</code></div></section><section class="cmd" id="cmd-tempo.clear"><h3>tempo.clear<span>edit</span></h3><p>Return to a single tempo and meter. Defaults to the opening tempo and meter. Linked audio needs files mode. Optional move_audio, move_automation and move_markers default off, move_loop defaults on.</p><div class="fields"><code>bpm</code> <code>numerator</code> <code>denominator</code> <code>move_audio</code> <code>move_automation</code> <code>move_markers</code> <code>move_loop</code></div></section><section class="cmd" id="cmd-tempo.leader"><h3>tempo.leader<span>edit</span></h3><p>Use an audio clip's Warp markers to derive tempo across this region. Preserve meter changes. Linked audio needs files mode. Optional move_audio, move_automation and move_markers default off, move_loop defaults on.</p><div class="fields"><code>clip</code> <code>move_audio</code> <code>move_automation</code> <code>move_markers</code> <code>move_loop</code></div></section><section class="cmd" id="cmd-envelope.set"><h3>envelope.set<span>edit</span></h3><p>Set a clip envelope. Audio targets are gain, pan, width, mid, side, offset. MIDI targets are velocity, transpose, chance, gate, deviation, release. Get ranges via inspect clip_envelopes. Use ascending points with beat in quarters OR phase 0..1, value, optional bend ±0.985 and hold. Or choose a shape from rise fall triangle sine square saw steps random with low, high and 1..128 repetitions. Period in quarter notes, zero follows clip. Offset advances the curve. If loop is false hold endpoints. Restart resets on each clip repeat.</p><div class="fields"><code>clip</code> <code>target</code> <code>points</code> <code>shape</code> <code>low</code> <code>high</code> <code>repetitions</code> <code>seed</code> <code>period</code> <code>offset</code> <code>loop</code> <code>restart</code> <code>enabled</code></div></section><section class="cmd" id="cmd-envelope.copy"><h3>envelope.copy<span>edit</span></h3><p>Copy one target from source clip to clip of the same type. Linked envelopes follow destination length.</p><div class="fields"><code>clip</code> <code>source</code> <code>target</code></div></section><section class="cmd" id="cmd-envelope.remove"><h3>envelope.remove<span>edit</span></h3><p>Remove a single clip envelope.</p><div class="fields"><code>clip</code> <code>target</code></div></section><section class="cmd" id="cmd-envelope.print"><h3>envelope.print<span>edit</span></h3><p>Commit enabled envelopes to MIDI notes for the first pass, or render audio with clip gain and fades to a new float WAV in files mode. Clears all clip envelopes.</p><div class="fields"><code>clip</code></div></section><section class="cmd" id="cmd-clip.crossfade"><h3>clip.crossfade<span>edit</span></h3><p>Join two audio clips on one track. Length and shift in seconds. By default extend or trim source handles, keeping outside bounds. slide=true moves the second clip only. Auto chooses a paired S curve by sampled correlation. Otherwise curve sets both edges with mirrored bend_out (-0.98..0.98). Optional curve_in or bend_in unlinks the right clip. Returns actual times and approximate pre-FX measurements. Omit next for the next online audio clip on this track. Set linked=true to include matching pairs on all tracks with linked fades.</p><div class="fields"><code>clip</code> <code>next</code> <code>length</code> <code>slide</code> <code>shift</code> <code>curve</code> <code>curve_in</code> <code>bend_out</code> <code>bend_in</code> <code>auto</code> <code>linked</code></div></section><section class="cmd" id="cmd-link.set"><h3>link.set<span>edit</span></h3><p>Create an arrangement edit group with tracks (2..128 IDs). An index 1..64 updates a group. Track membership unique. Edges and takes default on and levels off.</p><div class="fields"><code>index</code> <code>name</code> <code>tracks</code> <code>enabled</code> <code>edges</code> <code>levels</code> <code>takes</code></div></section><section class="cmd" id="cmd-link.remove"><h3>link.remove<span>edit</span></h3><p>Release a linked edit group without changing the mix.</p><div class="fields"><code>index</code></div></section><section class="cmd" id="cmd-link.edit"><h3>link.edit<span>edit</span></h3><p>Moves the aligned clips in an enabled group. Modes move, duplicate, trim_left, trim_right, slip, gain use by (delta seconds, or gain dB), split uses at and optional zero_ms, mute uses mute. For gain or mute enable levels. Explicit single clip operations remain independent.</p><div class="fields"><code>clip</code> <code>mode</code> <code>by</code> <code>at</code> <code>zero_ms</code> <code>mute</code></div></section><section class="cmd" id="cmd-take.store"><h3>take.store<span>edit</span></h3><p>Copy arrangement clip to a take. Includes tracks with linked takes enabled. Returns zero-based pass.</p><div class="fields"><code>clip</code></div></section><section class="cmd" id="cmd-take.promote"><h3>take.promote<span>edit</span></h3><p>Promote a region from take pass (from 0) to the arrangement. Use seconds for from/to, fade_ms 0..100, default 5. All linked take sets must match. as aliases the resulting clip on this track.</p><div class="fields"><code>track</code> <code>pass</code> <code>from</code> <code>to</code> <code>fade_ms</code> <code>as</code></div></section><section class="cmd" id="cmd-take.remove"><h3>take.remove<span>edit</span></h3><p>Remove zero-based take on track and linked take peers, keeping the recording on disk.</p><div class="fields"><code>track</code> <code>pass</code></div></section><section class="cmd" id="cmd-notes.expression"><h3>notes.expression<span>edit</span></h3><p>Edit per-note MPE. Omit ids to edit all notes. Each optional axis is up to 4096 points {phase (fraction of duration 0..1), value, bend? (-0.98..0.98)} in increasing phase. Use pitch in semitones ±48, slide and pressure 0..127. [] clears one axis. Other axes remain unchanged.</p><div class="fields"><code>clip</code> <code>ids</code> <code>pitch</code> <code>slide</code> <code>pressure</code></div></section><section class="cmd" id="cmd-return.add"><h3>return.add<span>edit</span></h3><p>Create a return, up to 12 in total. Omit kind for an empty rack or set a built-in audio effect at full wet. Use the returned ID or shortcut return_c through return_l.</p><div class="fields"><code>as</code> <code>name</code> <code>kind</code></div></section><section class="cmd" id="cmd-send.set"><h3>send.set<span>edit</span></h3><p>Feed a return from a track or group. Use destination ID or return_a through return_l. Set amount 0..1 or db -100..0, pan -1..1, pre for pre-fader and mute to bypass without losing settings.</p><div class="fields"><code>bus</code> <code>destination</code> <code>amount</code> <code>db</code> <code>pan</code> <code>pre</code> <code>mute</code></div></section><section class="cmd" id="cmd-return.remove"><h3>return.remove<span>edit</span></h3><p>Remove an additional return C through L. Following sends, modulation and automation keep the same destination IDs and shift one letter left.</p><div class="fields"><code>bus</code></div></section><section class="cmd" id="cmd-gain.ride"><h3>gain.ride<span>edit</span></h3><p>Measure a track or group after its fader and write an independent gain trim lane. Mode balance, follow or duck. Follow and duck need another track or group as guide. Omit target for automatic K-weighted level. Use dB for floor, up, down, headroom and precision, ms for speed and hold, percent for amount, sensitivity and protect. Replaces active trim within the range. Replaces a disabled trim lane in full.</p><div class="fields"><code>bus</code> <code>guide</code> <code>mode</code> <code>from</code> <code>to</code> <code>target</code> <code>floor</code> <code>up</code> <code>down</code> <code>amount</code> <code>speed</code> <code>hold</code> <code>sensitivity</code> <code>protect</code> <code>headroom</code> <code>precision</code></div></section><section class="cmd" id="cmd-pattern.add"><h3>pattern.add<span>edit</span></h3><p>Create a multi-track pattern, optionally from a MIDI clip, a drum track ID (kit) or another pattern ID (copy). length 1..128 steps, grid 1..16 steps per quarter, swing -49..49 percent, color 0..7.</p><div class="fields"><code>as</code> <code>name</code> <code>length</code> <code>grid</code> <code>swing</code> <code>color</code> <code>clip</code> <code>kit</code> <code>copy</code></div></section><section class="cmd" id="cmd-pattern.set"><h3>pattern.set<span>edit</span></h3><p>Change the name, length in steps, grid, swing or color. Updates linked clips. Adjacent copies inserted together follow length changes.</p><div class="fields"><code>pattern</code> <code>name</code> <code>length</code> <code>grid</code> <code>swing</code> <code>color</code></div></section><section class="cmd" id="cmd-pattern.row"><h3>pattern.row<span>edit</span></h3><p>Append by providing track without row. To edit, use zero-based row. Set key 0..127, cycle 0 (full) or 1..128 steps, mute or solo. Optional clear, pulses (distribute hits) and rotate (signed steps). remove=true deletes a row.</p><div class="fields"><code>pattern</code> <code>row</code> <code>track</code> <code>key</code> <code>name</code> <code>cycle</code> <code>mute</code> <code>solo</code> <code>clear</code> <code>pulses</code> <code>rotate</code> <code>remove</code></div></section><section class="cmd" id="cmd-pattern.write"><h3>pattern.write<span>edit</span></h3><p>Patch cells using {row,step} from zero and optional active (default true), velocity 1..127, chance 0..100 percent, gate 1..800 percent, shift -49..49 percent, repeat 1..8, pitch -48..48 semitones, release 0..127, deviation -126..126. Address the source cycle.</p><div class="fields"><code>pattern</code> <code>cells</code></div></section><section class="cmd" id="cmd-pattern.insert"><h3>pattern.insert<span>edit</span></h3><p>Place 1..64 linked copies on the timeline using one position unit. Use link=false for independent clips. For one session copy set scene 0..63 or -1 for the first common empty slot. as names the first inserted clip.</p><div class="fields"><code>pattern</code> <code>start</code> <code>beat</code> <code>bar</code> <code>copies</code> <code>scene</code> <code>link</code> <code>as</code></div></section><section class="cmd" id="cmd-pattern.unique"><h3>pattern.unique<span>edit</span></h3><p>Give a linked repeat and its simultaneous parts their own pattern. as names the new pattern.</p><div class="fields"><code>clip</code> <code>as</code></div></section><section class="cmd" id="cmd-pattern.detach"><h3>pattern.detach<span>edit</span></h3><p>Detach this MIDI clip from the pattern. All notes stay in place.</p><div class="fields"><code>clip</code></div></section><section class="cmd" id="cmd-pattern.remove"><h3>pattern.remove<span>edit</span></h3><p>Remove a pattern from the list. Keep all existing parts as independent MIDI clips.</p><div class="fields"><code>pattern</code></div></section><section class="cmd" id="cmd-mix.balance"><h3>mix.balance<span>edit</span></h3><p>Analyze all channels once, then adjust static trim. mode relative (default), absolute (target -48..-8 LUFS), peak (headroom -24..0 dBTP). scope tracks or top (direct to master). focus track/group ID, gap -12..18 dB below focus. exclude array of IDs. fine [{bus,db}] offsets ±12. strength 0..100%, limit 0..18 dB, floor -70..-30 dBFS. Skip active trim curves and returns. verify=true measures adjusted master. Applies to entire channels.</p><div class="fields"><code>from</code> <code>to</code> <code>tail</code> <code>mode</code> <code>scope</code> <code>focus</code> <code>exclude</code> <code>fine</code> <code>gap</code> <code>strength</code> <code>limit</code> <code>floor</code> <code>target</code> <code>headroom</code> <code>verify</code></div></section><section class="cmd" id="cmd-layer.import"><h3>layer.import<span>files</span></h3><p>Import a local SFZ instrument from the exchange folder. References must stay inside the instrument's folder. Appends by default. Returns warnings for unsupported opcodes.</p><div class="fields"><code>track</code> <code>file</code> <code>replace</code></div></section><section class="cmd" id="cmd-layer.load"><h3>layer.load<span>files</span></h3><p>Append an audio sample or an audio stream of a video from the exchange folder. Root key defaults to the note in its file name or MIDI 60. Sets the instrument to multi.</p><div class="fields"><code>track</code> <code>file</code> <code>stream</code> <code>name</code> <code>root</code></div></section><section class="cmd" id="cmd-layer.add"><h3>layer.add<span>edit</span></h3><p>Add a zone from one audio clip, copy a zero-based layer, use a pad key or omit all three for the keyboard sampler. Set further options using layer.set.</p><div class="fields"><code>track</code> <code>clip</code> <code>copy</code> <code>key</code> <code>name</code> <code>root</code></div></section><section class="cmd" id="cmd-layer.set"><h3>layer.set<span>edit</span></h3><p>Edit a zero-based multisample zone. lo/hi 0..127, vel_lo/vel_hi 1..127. Fades span steps at each edge, curves power or gain. tracking in cents per key, step seq_position of seq_length both from 1. group shuts down earlier off_by matches. on_release, loop_sustain, mute and quadratic are booleans. Remaining playback controls follow sample.set.</p><div class="fields"><code>track</code> <code>index</code> <code>name</code> <code>lo</code> <code>hi</code> <code>vel_lo</code> <code>vel_hi</code> <code>fade_key_in</code> <code>fade_key_out</code> <code>fade_vel_in</code> <code>fade_vel_out</code> <code>key_curve</code> <code>vel_curve</code> <code>seq_length</code> <code>seq_position</code> <code>group</code> <code>off_by</code> <code>mute</code> <code>on_release</code> <code>loop_sustain</code> <code>quadratic</code> <code>tracking</code> <code>mode</code> <code>start</code> <code>end</code> <code>loop_start</code> <code>loop_end</code> <code>crossfade</code> <code>gain</code> <code>pan</code> <code>tune</code> <code>root</code> <code>speed</code> <code>reverse</code> <code>attack</code> <code>decay</code> <code>sustain</code> <code>release</code> <code>velocity</code> <code>filter</code> <code>cutoff</code> <code>resonance</code> <code>choke</code> <code>fade_in</code> <code>fade_out</code></div></section><section class="cmd" id="cmd-layer.remove"><h3>layer.remove<span>edit</span></h3><p>Remove one multisample layer. Later indices shift by one. Source files are preserved.</p><div class="fields"><code>track</code> <code>index</code></div></section><section class="cmd" id="cmd-layer.map"><h3>layer.map<span>edit</span></h3><p>Arrange all layers as auto (file names, C4=60, vNN, rrNN), roots, chromatic, velocity, round_robin or stack. first is the starting or fallback key. fade 0..64 adds overlaps to roots or velocity.</p><div class="fields"><code>track</code> <code>layout</code> <code>first</code> <code>fade</code></div></section><section class="cmd" id="cmd-media.locate"><h3>media.locate<span>files</span></h3><p>Search the top level of the exchange folder for missing sources by name or size. Only full matches of decoded audio or original artwork are proposed. Returns counts. Legacy projects require media.relink.</p></section><section class="cmd" id="cmd-media.relink"><h3>media.relink<span>files</span></h3><p>Replace one asset from inspect media in all linked objects. Use a file in the exchange folder and optionally a zero-based stream. Requires an exact match unless allow_different is true. Cannot shorten existing edits.</p><div class="fields"><code>asset</code> <code>file</code> <code>stream</code> <code>allow_different</code></div></section><section class="cmd" id="cmd-effect.preset"><h3>effect.preset<span>files</span></h3><p>Apply a trusted MLFX, VSTPRESET or FXP file from the exchange folder to an online VST device with matching identity. Uses a new instance and keeps automation and mix controls. No plug-in installation.</p><div class="fields"><code>device</code> <code>file</code></div></section></section>
+<section id="notes"><h2>Permissions and limits</h2><p>Up to 256 operations per request. Requests are limited to 2 MiB, replies to 4 MiB, and the editor to 256 KiB. Use offset and limit for long lists. Only regular files in the exchange folder can be imported. Add required VSTs to the catalog in Preferences first. The API cannot scan new executables, run arbitrary system commands or start microphone recording.</p><p>MasterLab does not open a network port. A third-party assistant may send received data to its provider. Choose trusted clients. On conflict read status again and recheck the change. On busy close other dialogs or finish recording. Render an audition copy before committing uncertain results.</p></section></article></main></body></html>

@@ -1,0 +1,14 @@
+[
+  {
+    "op": "gain.ride",
+    "bus": "selected_track",
+    "mode": "balance",
+    "amount": 74,
+    "speed": 360,
+    "up": 6,
+    "down": 9,
+    "protect": 80,
+    "floor": -51,
+    "headroom": -2
+  }
+]

@@ -1,0 +1,13 @@
+{
+  "action": "measure",
+  "type": "quality",
+  "ops": [
+    {
+      "op": "master.assist",
+      "style": "natural",
+      "target": -14,
+      "ceiling": -1,
+      "budget": 3
+    }
+  ]
+}

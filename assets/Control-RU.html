@@ -1,0 +1,632 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>MasterLab · ИИ и скрипты</title><link rel="icon" href="masterlab.png"><link rel="stylesheet" href="guide.css"><style>pre{overflow:auto;line-height:1.6;background:#0d1219;color:#b1ebdf;border:1px solid #293440;padding:18px;border-radius:8px;font-size:14px}blockquote{padding-left:18px;margin:15px 0;border-left:3px solid #66dbbc}section.cmd{padding:18px 0;margin:0;border-bottom:1px solid #343646}h3{margin:0;font:600 16px monospace;color:#74e9c6}h3 span{color:#c3afff;float:right;font:500 13px monospace}.fields{line-height:1.9}.fields code{font:13px monospace;background:#2c303f;color:#cfc4f2;padding:3px 6px;border-radius:4px}</style></head><body><header><img src="masterlab.png" alt=""><b>MasterLab</b><span>2.0 / ИИ и скрипты</span><a href="Control-EN.html">English</a></header><main><aside><strong>Содержание</strong><a href="#connect">Подключение</a><a href="#folder">Папка обмена</a><a href="#script">Сценарии</a><a href="#stage">Сравнение A/B</a><a href="#skills">Готовые примеры</a><a href="#run">Команды</a><a href="#offline">Без окна</a><a href="#mcp">Клиенты MCP</a><a href="#api">Справочник</a><a href="#ops">Операции</a><a href="#notes">Ограничения</a><a href="Guide-RU.html">← Руководство</a></aside><article><h1>ИИ и скрипты</h1><p class="lead">Открытый проект, автономная обработка и локальный MCP</p><section id="connect"><h2>Первое подключение</h2><p>Откройте проект, нажмите <kbd>Ctrl + Shift + Y</kbd> и выберите нужные права слева. Если помощник уже имеет доступ к компьютеру, передайте ему команду по кнопке «Копировать команду». Она содержит полный путь к утилите и запрашивает status. В чате, который не имеет доступа к компьютеру, понадобится клиент с поддержкой MCP либо ручной перенос JSON.</p><p><strong>Пример задачи для помощника</strong></p><blockquote>Подключись к открытому проекту через MasterLabCtl. Сравни громкость и истинный пик до и после мастеринга. Проверь мягкий вариант около −14 LUFS с потолком −1 dBTP. Если результат проходит проверку, сохрани отдельную копию проекта и WAV 24 бит. Не затирай исходники.</blockquote><img class="preview" src="view-control-RU.png" alt="ИИ и скрипты"></section>
+<section id="folder"><h2>Доступ и файлы</h2><p>Чтение позволяет видеть структуру проекта, имена файлов и параметры. Правки добавляют управление транспортом, изменение проекта и просмотр эффектов. Правки и файлы также разрешают обмен с выбранной папкой. Уровень доступа действует для других процессов текущей учётной записи. Отключите его кнопкой в окне или щелчком правой кнопки по индикатору в верхней строке. Доступ также сбрасывается при открытии другого проекта и выходе.</p><p>Поместите нужные файлы в папку Exchange или выберите другую локальную папку кнопкой «…». При импорте укажите имя без пути, например Input.wav. Каждое задание пишет в новую подпапку MasterLab с уникальным номером. Чтобы передать копию проекта на другую машину, перенесите папку целиком вместе с Media.</p></section>
+<section id="script"><h2>Сценарий в студии</h2><p>Откройте вкладку «Сценарий». Вставьте массив операций либо откройте один из двух файлов ниже. Проверка выполняет операции на копии, измерение добавляет анализ пробного варианта. Применение добавляет в историю одну запись. Для отмены закройте окно и нажмите Ctrl + Z.</p><p>Первый пример добавляет эквалайзер перед последним лимитером.</p><p><a href="Studio-EQ.json">Studio-EQ.json</a></p><pre>[
+  {
+    "op": "effect.add",
+    "bus": "master",
+    "kind": "eq",
+    "as": "$tone"
+  },
+  {
+    "op": "eq.band",
+    "device": "$tone",
+    "band": 2,
+    "hz": 310,
+    "db": -1.5,
+    "q": 1.1
+  },
+  {
+    "op": "eq.band",
+    "device": "$tone",
+    "band": 7,
+    "type": "high_shelf",
+    "hz": 9500,
+    "db": 0.8
+  }
+]</pre><p>Во втором примере используются два ваших файла. Поместите A.wav и B.wav в выбранную папку, при необходимости включите «Файлы для ручного запуска». Внешнее подключение для этого примера не требуется.</p><p><a href="Studio-AutoMix.json">Studio-AutoMix.json</a></p><pre>[
+  {
+    "op": "track.add",
+    "as": "$input"
+  },
+  {
+    "op": "media.import",
+    "track": "$input",
+    "file": "A.wav",
+    "as": "$a"
+  },
+  {
+    "op": "media.import",
+    "track": "$input",
+    "file": "B.wav",
+    "as": "$b"
+  },
+  {
+    "op": "automix",
+    "clips": [
+      "$a",
+      "$b"
+    ],
+    "style": "bass",
+    "bars": 8,
+    "level": -16,
+    "find": true
+  }
+]</pre><h3>Оценить переход перед сборкой сета</h3><p>Для локальной проверки в отдельном проекте положите A.wav и B.wav в одну папку и передайте путь к ней параметром --folder. Следующий пример для консоли загружает файлы и возвращает список вариантов без создания новых аудиофайлов. В уже открытом проекте с доступом «Чтение» отправьте действие <code>measure</code> с теми же полями type и automix, заменив ссылки в clips фактическими идентификаторами.</p><p><a href="Studio-Cues.json">Studio-Cues.json</a></p><pre>{
+  "action": "batch",
+  "ops": [
+    {
+      "op": "track.add",
+      "as": "$input"
+    },
+    {
+      "op": "media.import",
+      "track": "$input",
+      "file": "A.wav",
+      "as": "$a"
+    },
+    {
+      "op": "media.import",
+      "track": "$input",
+      "file": "B.wav",
+      "as": "$b"
+    }
+  ],
+  "measure": {
+    "type": "transitions",
+    "automix": {
+      "clips": [
+        "$a",
+        "$b"
+      ],
+      "style": "bass",
+      "bars": 8,
+      "level": -16
+    }
+  }
+}</pre><pre>MasterLabCtl --project new --folder "Mix" run assets/Studio-Cues.json</pre><p>В ответе measurements.decks содержатся темп и тональность с оценками достоверности, громкость и рекомендуемое усиление. В measurements.transitions у каждой пары есть original и options. Чтобы выбрать конкретный вариант, передайте операции automix те же настройки и массив <code>"pairs":[{"choice":2}]</code> с одним элементом на переход. Для точных значений используйте, например, <code>"pairs":[{"out":12,"in":1.5,"cross":55}]</code>. Время задаётся от начала каждого клипа. Ответ содержит применённые значения с учётом доступных границ. Индексы в pairs относятся к порядку после organize. Оценки приблизительны. Сравните результат на слух.</p></section>
+<section id="stage"><h2>Прослушивание предложенного микса</h2><p>На вкладке «Подключение» нажмите «Задание для помощника». Вставьте инструкцию в чат с доступом к этому компьютеру и допишите свою задачу. Для примера попросите уменьшить гул на выбранном клипе и подготовить сравнение без применения.</p><p>Для локального запуска перейдите на вкладку «Сценарий» и нажмите «Сравнить A/B». Если на шкале времени есть выделение, программа берёт до 120 секунд от его начала. Без выделения используются первые 30 секунд.</p><img src="view-review-RU.png" alt="A/B" loading="lazy"><p>Нажмите пробел для прослушивания. A включает оригинал, B — предложенный вариант, D — разницу. Щелчок по волне меняет позицию. «Равная громкость» приглушает более громкий вариант при прослушивании. Значения LUFS-I и dBTP показаны без этой поправки. Они относятся только к выбранному фрагменту. Нажмите «Принять B», чтобы перенести все изменения в проект, или «Отклонить», чтобы сохранить исходное состояние.</p><p>Для прямой работы замените VERSION строкой version из status. Запрос stage создаёт временное предложение. Дождитесь state=done через job или --wait. Для review передайте строку proposal из ответа. ID задания и ID предложения различаются. Программа не включает звук при подготовке.</p><pre>{
+  "action": "stage",
+  "version": "VERSION",
+  "label": "A/B",
+  "ops": [
+    {
+      "op": "effect.add",
+      "bus": "master",
+      "kind": "eq",
+      "as": "$tone"
+    },
+    {
+      "op": "eq.band",
+      "device": "$tone",
+      "band": 2,
+      "hz": 310,
+      "db": -1.5,
+      "q": 1.1
+    },
+    {
+      "op": "eq.band",
+      "device": "$tone",
+      "band": 7,
+      "type": "high_shelf",
+      "hz": 9500,
+      "db": 0.8
+    }
+  ]
+}</pre><pre>{
+  "action": "review",
+  "version": "VERSION",
+  "id": "PROPOSAL",
+  "command": "show"
+}</pre><p>Существует одно предложение на проект. После изменения проекта или выбора повторите сравнение. Через review используйте accept для принятия или discard для удаления. Предложения ручного редактора доступны только в самой студии. После отключения внешнего доступа решение остаётся за пользователем. Для проверки всего проекта после применения используйте measure с type=quality.</p></section>
+<section id="skills"><h2>Обработка аудио и MIDI</h2><p>Файлы ниже открываются на вкладке «Сценарий». Перед запуском выберите исходный клип или подготовьте указанные файлы в папке обмена. Разделение и восстановление создают новые записи и требуют разрешения на файлы. Сравнение A/B позволяет послушать готовый результат и принять его без повторной обработки.</p><h3>Восстановление файлов</h3><p>Запрос <code>inspect media</code> покажет имена и идентификаторы источников. Положите перемещённые файлы в папку обмена. Пример проверяет только корень этой папки и пропускает несовпадения. Для конкретного файла используйте <code>media.relink</code> с его <code>asset</code> и именем замены <code>file</code>. Для проекта с пропавшими записями сначала запустите отдельный сценарий восстановления. Он может проверить операцию или сохранить новую копию без экспорта. Проверьте поле <code>missing</code> и повторите осмотр новой копии.</p><p><a href="Studio-Locate.json">Studio-Locate.json</a></p><pre>[
+  {
+    "op": "media.locate"
+  }
+]</pre><pre>MasterLabCtl --project "Mix.mlab" --folder "Media" --save "Mix 02" run assets/Studio-Locate.json</pre><h3>Стереоанализ и поиск пиков</h3><p>Запрос <code>inspect meters</code> в открытом проекте возвращает в scope текущий источник и массив output_peaks. При отсутствии аудио или свежего БПФ флаг valid равен false. Для всего трека используйте сценарий ниже. Время from и to задаёт область в секундах. Для референса можно указать reference от 0 до 5 вместо области.</p><p><a href="Studio-Stereo.json">Studio-Stereo.json</a></p><pre>{
+  "action": "measure",
+  "type": "stereo"
+}</pre><pre>MasterLabCtl --project "Mix.mlab" run assets/Studio-Stereo.json</pre><p>Результат measurements.stereo содержит энергию Mid и Side, изменение при моносуммировании mono_change_db, частотные полосы bands и до 12 интервалов phase_events. Окно 200 мс помечается при корреляции ниже −0,15 и RMS выше −70 dBFS. Пики peaks содержат частоту hz, примерную добротность q и время time. Прослушайте участок, прежде чем решать, стоит ли менять эквалайзер. Для тишины часть полей равна null.</p><h3>Голос и минус · Demucs</h3><p><a href="Studio-Vocals.json">Studio-Vocals.json</a></p><pre>[
+  {
+    "op": "clip.stems",
+    "clip": "selected_clip",
+    "mode": "vocals",
+    "mute": true,
+    "track_as": [
+      "$voice",
+      "$backing"
+    ],
+    "as": "$stems"
+  },
+  {
+    "op": "bus.set",
+    "bus": "$voice",
+    "volume": -1.5
+  }
+]</pre><h3>Убрать гул 50 Гц</h3><p><a href="Studio-Hum.json">Studio-Hum.json</a></p><pre>[
+  {
+    "op": "clip.repair",
+    "clip": "selected_clip",
+    "mode": "hum",
+    "mains": 50,
+    "harmonics": 6,
+    "bandwidth": 1.5,
+    "amount": 0.86
+  }
+]</pre><h3>Клип на 16 пэдов</h3><p><a href="Studio-Pads.json">Studio-Pads.json</a></p><pre>[
+  {
+    "op": "clip.slice",
+    "clip": "selected_clip",
+    "as": "$kit",
+    "clip_as": "$pattern",
+    "count": 16,
+    "root": 36
+  },
+  {
+    "op": "sample.set",
+    "track": "$kit",
+    "key": 36,
+    "name": "01",
+    "fade_out": 2
+  }
+]</pre><h3>Аудио в MIDI</h3><p><a href="Studio-Melody.json">Studio-Melody.json</a></p><pre>[
+  {
+    "op": "clip.to_midi",
+    "clip": "selected_clip",
+    "mode": "melody",
+    "expression": true,
+    "mute": true,
+    "as": "$melody"
+  }
+]</pre><h3>Согласовать две дорожки</h3><p><a href="Studio-Align.json">Studio-Align.json</a></p><pre>[
+  {
+    "op": "id.bind",
+    "kind": "track",
+    "index": 0,
+    "as": "$a"
+  },
+  {
+    "op": "id.bind",
+    "kind": "track",
+    "index": 1,
+    "as": "$b"
+  },
+  {
+    "op": "track.align",
+    "track": "$b",
+    "anchor": "$a",
+    "window_ms": 25
+  }
+]</pre><h3>Метаданные альбома</h3><p><a href="Studio-Album.json">Studio-Album.json</a></p><pre>[
+  {
+    "op": "album.set",
+    "artist": "Artist",
+    "title": "Album",
+    "date": "2026"
+  },
+  {
+    "op": "album.append",
+    "files": [
+      "A.wav",
+      "B.wav"
+    ],
+    "gap": -1,
+    "match": true
+  }
+]</pre><h3>Голос приглушает фон</h3><p><a href="Studio-Ducking.json">Studio-Ducking.json</a></p><pre>[
+  {
+    "op": "id.bind",
+    "kind": "track",
+    "index": 0,
+    "as": "$voice"
+  },
+  {
+    "op": "id.bind",
+    "kind": "track",
+    "index": 1,
+    "as": "$bed"
+  },
+  {
+    "op": "mod.add",
+    "bus": "$bed",
+    "wave": "follower",
+    "source": "$voice",
+    "target": "volume",
+    "attack": 7,
+    "release": 280,
+    "highpass": 100,
+    "floor": -48,
+    "ceiling": -17,
+    "relative": true,
+    "low": 0,
+    "high": -8
+  }
+]</pre><h3>Ускорение и смена размера</h3><p><a href="Studio-Tempo.json">Studio-Tempo.json</a></p><pre>[
+  {
+    "op": "tempo.replace",
+    "points": [
+      {
+        "beat": 0,
+        "bpm": 100,
+        "ramp": true
+      },
+      {
+        "beat": 16,
+        "bpm": 128,
+        "numerator": 7,
+        "denominator": 8
+      },
+      {
+        "beat": 30,
+        "bpm": 120,
+        "numerator": 4,
+        "denominator": 4
+      }
+    ],
+    "move_automation": true,
+    "move_markers": true
+  },
+  {
+    "op": "marker.add",
+    "bar": 5,
+    "title": "7/8"
+  }
+]</pre><h3>Пульсация аудиоклипа</h3><p><a href="Studio-Clip.json">Studio-Clip.json</a></p><pre>[
+  {
+    "op": "envelope.set",
+    "clip": "selected_clip",
+    "target": "gain",
+    "period": 1,
+    "offset": 0,
+    "enabled": true,
+    "loop": true,
+    "points": [
+      {
+        "phase": 0,
+        "value": -7,
+        "bend": 0.4
+      },
+      {
+        "phase": 0.36,
+        "value": 0,
+        "bend": -0.2
+      },
+      {
+        "phase": 0.9,
+        "value": 0
+      },
+      {
+        "phase": 1,
+        "value": -7
+      }
+    ]
+  }
+]</pre><h3>Смягчить резонансы</h3><p><a href="Studio-Spectral.json">Studio-Spectral.json</a></p><pre>[
+  {
+    "op": "effect.add",
+    "bus": "master",
+    "kind": "spectral",
+    "fft": 4096,
+    "as": "$air",
+    "params": {
+      "0": 0,
+      "1": 47,
+      "2": -52,
+      "3": 2.5,
+      "4": 9,
+      "5": 180,
+      "6": 600,
+      "7": 16500,
+      "8": 78,
+      "9": 2,
+      "10": 4300,
+      "11": 1.5,
+      "12": 1.2
+    }
+  }
+]</pre><h3>Сдвиг и переход · 150 мс</h3><p><a href="Studio-Crossfade.json">Studio-Crossfade.json</a></p><pre>[
+  {
+    "op": "clip.crossfade",
+    "clip": "selected_clip",
+    "slide": true,
+    "length": 0.15,
+    "auto": true
+  }
+]</pre><h3>Связать с тихой копией</h3><p><a href="Studio-Link.json">Studio-Link.json</a></p><pre>[
+  {
+    "op": "track.add",
+    "name": "Double",
+    "as": "$double"
+  },
+  {
+    "op": "clip.copy",
+    "clip": "selected_clip",
+    "track": "$double",
+    "as": "$layer"
+  },
+  {
+    "op": "clip.set",
+    "clip": "$layer",
+    "mute": true
+  },
+  {
+    "op": "link.set",
+    "name": "A + B",
+    "tracks": [
+      "selected_track",
+      "$double"
+    ],
+    "edges": true,
+    "levels": false,
+    "takes": false
+  }
+]</pre><h3>Тембр и нажим нот · MPE</h3><p><a href="Studio-MPE.json">Studio-MPE.json</a></p><pre>[
+  {
+    "op": "notes.expression",
+    "clip": "selected_clip",
+    "slide": [
+      {
+        "phase": 0,
+        "value": 55,
+        "bend": -0.22
+      },
+      {
+        "phase": 0.42,
+        "value": 94,
+        "bend": 0.35
+      },
+      {
+        "phase": 1,
+        "value": 64
+      }
+    ],
+    "pressure": [
+      {
+        "phase": 0,
+        "value": 0
+      },
+      {
+        "phase": 0.18,
+        "value": 68
+      },
+      {
+        "phase": 0.81,
+        "value": 84,
+        "bend": -0.2
+      },
+      {
+        "phase": 1,
+        "value": 16
+      }
+    ]
+  }
+]</pre><h3>Компрессия на возврате</h3><p><a href="Studio-Send.json">Studio-Send.json</a></p><pre>[
+  {
+    "op": "return.add",
+    "kind": "compressor",
+    "as": "$parallel",
+    "name": "Parallel"
+  },
+  {
+    "op": "send.set",
+    "bus": "selected_track",
+    "destination": "$parallel",
+    "db": -15,
+    "pan": 0,
+    "pre": false
+  },
+  {
+    "op": "bus.set",
+    "bus": "$parallel",
+    "volume": -3
+  }
+]</pre><h3>Выравнивание вокала</h3><p><a href="Studio-Rider.json">Studio-Rider.json</a></p><pre>[
+  {
+    "op": "gain.ride",
+    "bus": "selected_track",
+    "mode": "balance",
+    "amount": 74,
+    "speed": 360,
+    "up": 6,
+    "down": 9,
+    "protect": 80,
+    "floor": -51,
+    "headroom": -2
+  }
+]</pre><h3>Паттерн на 8 ударных</h3><p><a href="Studio-Pattern.json">Studio-Pattern.json</a></p><pre>[
+  {
+    "op": "track.add",
+    "instrument": "drums",
+    "name": "Kit",
+    "as": "$drums"
+  },
+  {
+    "op": "pattern.add",
+    "kit": "$drums",
+    "name": "Kit 01",
+    "length": 16,
+    "grid": 4,
+    "as": "$pattern"
+  },
+  {
+    "op": "pattern.insert",
+    "pattern": "$pattern",
+    "bar": 1,
+    "copies": 4,
+    "link": true
+  }
+]</pre><h3>Баланс каналов</h3><p><a href="Studio-Balance.json">Studio-Balance.json</a></p><pre>[
+  {
+    "op": "mix.balance",
+    "mode": "relative",
+    "scope": "tracks",
+    "strength": 60,
+    "limit": 5,
+    "headroom": -3,
+    "floor": -55,
+    "verify": true
+  }
+]</pre><h3>Две зоны из клипа</h3><p><a href="Studio-Zones.json">Studio-Zones.json</a></p><pre>[
+  {
+    "op": "track.add",
+    "name": "Multi",
+    "instrument": "multi",
+    "as": "$multi"
+  },
+  {
+    "op": "layer.add",
+    "track": "$multi",
+    "clip": "selected_clip",
+    "name": "Soft",
+    "root": 60
+  },
+  {
+    "op": "layer.add",
+    "track": "$multi",
+    "copy": 0,
+    "name": "Open"
+  },
+  {
+    "op": "layer.map",
+    "track": "$multi",
+    "layout": "velocity",
+    "fade": 20
+  },
+  {
+    "op": "layer.set",
+    "track": "$multi",
+    "index": 0,
+    "filter": "low_pass",
+    "cutoff": 2300,
+    "gain": -3
+  },
+  {
+    "op": "layer.set",
+    "track": "$multi",
+    "index": 1,
+    "attack": 5,
+    "release": 230,
+    "gain": -3
+  }
+]</pre><p>В примере «Голос приглушает фон» первая дорожка управляет уровнем второй до эффектов. Выделите речь и прослушайте A/B. Нажмите Ctrl + Shift + U на второй дорожке для изменения глубины и времени спада. Команда mod.print записывает результат в линию на всю аранжировку.</p><p>Пример выравнивания сравнивает две первые дорожки. При неоднозначном результате попробуйте выбрать другой отрезок через from и to. Для оценки до применения используйте measure с type=phase и укажите две разные дорожки в полях track и anchor. Перед экспортом альбома проверьте маркеры. Для выпуска используйте export с mode=album.</p></section>
+<section id="run"><h2>Управление открытым проектом</h2><p>Запускать из папки с программой. В PowerShell используйте следующий пример.</p><pre>.\MasterLabCtl.exe status
+.\MasterLabCtl.exe inspect tracks
+.\MasterLabCtl.exe inspect catalog
+.\MasterLabCtl.exe describe eq.band
+.\MasterLabCtl.exe --wait run .\assets\Studio-Candidate.json</pre><p>На Linux используйте ./MasterLabCtl, на macOS — MasterLab.app/Contents/MacOS/MasterLabCtl. Сценарий ниже возвращает измерения, не меняя открытый проект.</p><p><a href="Studio-Candidate.json">Studio-Candidate.json</a></p><pre>{
+  "action": "measure",
+  "type": "quality",
+  "ops": [
+    {
+      "op": "master.assist",
+      "style": "natural",
+      "target": -14,
+      "ceiling": -1,
+      "budget": 3
+    }
+  ]
+}</pre><p>Для применения получите свежий version из status. Укажите его строкой и замените action на apply. Поле type используется в measure, при применении его нужно убрать. При отсутствии --wait отложенные команды вернут id. Прочитайте результат через MasterLabCtl job и этот id. Дождитесь state=done и проверьте ok. Ответ running показывает, что задача ещё выполняется.</p><pre>{
+  "action": "apply",
+  "version": "VERSION_FROM_STATUS",
+  "label": "Balance",
+  "ops": [
+    { "op": "bus.set", "bus": "selected_track", "volume": -4 }
+  ]
+}</pre></section>
+<section id="offline"><h2>Работа без окна программы</h2><p>При --project укажите сохранённый .mlab или new. Такой запуск работает в памяти с отдельным проектом и не подключается к открытому окну. Для работы с файлами нужна существующая папка --folder. Поместите в неё Input.wav. Для видео измените имя в JSON, укажите, например, Input.mp4.</p><pre>.\MasterLabCtl.exe --project new --folder "D:\Audio" run .\assets\Studio-Batch.json
+.\MasterLabCtl.exe --project "D:\Mix\Session.mlab" inspect tracks</pre><p><a href="Studio-Batch.json">Studio-Batch.json</a></p><pre>{
+  "action": "batch",
+  "ops": [
+    {
+      "op": "project.set",
+      "title": "Studio master"
+    },
+    {
+      "op": "track.add",
+      "as": "$audio"
+    },
+    {
+      "op": "media.import",
+      "track": "$audio",
+      "file": "Input.wav"
+    },
+    {
+      "op": "master.level",
+      "target": -16,
+      "ceiling": -1
+    }
+  ],
+  "measure": {
+    "type": "quality"
+  },
+  "save": {
+    "name": "Master",
+    "collect": true
+  },
+  "exports": [
+    {
+      "name": "Master",
+      "format": 1,
+      "verify": true,
+      "report": true
+    },
+    {
+      "name": "Preview",
+      "format": 7,
+      "verify": true
+    }
+  ]
+}</pre><p>Команда batch принимает массив ops и хотя бы одно из полей measure, save, exports. Выполненные экспорты сохраняются, если последующий формат завершился ошибкой. Проверяйте ok и outputs. Поддерживаются также одиночные status, inspect, check, measure, save_copy и export. Задачи выполняются последовательно.</p><h3>Один сценарий для окна и консоли</h3><p>Команда <code>inspect session</code> показывает структуру проекта с цепочками, посылами и ближайшими клипами. Значения ID передавайте строками. Можно просмотреть до 32 каналов за раз, продолжить с возвращённого <code>next</code> через <code>offset</code> и задать позицию в секундах, четвертях или тактах.</p><p>Для сохранённого проекта передайте <code>run</code> тот же массив операций, что и в редакторе. По умолчанию программа вернёт результат проверки <code>candidate</code>. Параметры <code>--save</code> и <code>--folder</code> создают новую папку с копией проекта. Без <code>--collect</code> копия ссылается на прежние исходники. С ним программа собирает медиа рядом с копией. Старый проект сохраняется в обоих случаях.</p><pre>.\MasterLabCtl.exe --project new run .\assets\Studio-Pattern.json
+.\MasterLabCtl.exe --project "D:\Mix\Session.mlab" inspect session
+.\MasterLabCtl.exe --project "D:\Mix\Session.mlab" --track "#1" --folder "D:\Audio" --save "Mix B" --collect run .\assets\Studio-Send.json</pre><p>Аргументы <code>--track</code>, <code>--clip</code> и <code>--device</code> задают выбор для <code>selected_track</code>, <code>selected_clip</code> и <code>selected_device</code>. Допустимы ID, точное уникальное имя или позиция от единицы в виде <code>"#1"</code>. Для числового имени добавьте <code>name:</code> перед ним. Чтобы выбрать клип по позиции, задайте дорожку. Устройство по позиции берётся с выбранной дорожки или с мастера.</p><p>Для --project new можно выбрать начальный шаблон через starter. Значения master, beat, poly, mix, vocals, live, speech и picture соответствуют восьми встроенным шаблонам. Пример ниже берёт ваш файл Voice.mp4 и готовит проект и два аудиофайла. id.bind связывает псевдоним с дорожкой по индексу.</p><p><a href="Studio-Podcast.json">Studio-Podcast.json</a></p><pre>{
+  "action": "batch",
+  "starter": "speech",
+  "ops": [
+    {
+      "op": "id.bind",
+      "kind": "track",
+      "index": 0,
+      "as": "$lead"
+    },
+    {
+      "op": "media.import",
+      "track": "$lead",
+      "file": "Voice.mp4"
+    },
+    {
+      "op": "master.level",
+      "target": -16,
+      "ceiling": -1.5
+    }
+  ],
+  "save": {
+    "name": "Session",
+    "collect": true
+  },
+  "measure": {
+    "type": "quality"
+  },
+  "exports": [
+    {
+      "name": "Voice",
+      "format": 1,
+      "verify": true,
+      "report": true
+    },
+    {
+      "name": "Preview",
+      "format": 6,
+      "verify": true
+    }
+  ]
+}</pre></section>
+<section id="mcp"><h2>Локальный сервер MCP</h2><p>Кнопка «Настройки MCP» копирует объект mcpServers с реальным путём к MasterLabCtl. Используйте его в клиенте с поддержкой локального транспорта stdio. Если у клиента отдельные поля, укажите программу и один аргумент --mcp. Никаких ключей облачного провайдера в MasterLab вводить не нужно.</p><pre>{
+  "mcpServers": {
+    "masterlab": {
+      "command": "C:/PATH/MasterLabCtl.exe",
+      "args": ["--mcp"]
+    }
+  }
+}</pre><p>В MCP названия команд начинаются с masterlab_, например masterlab_status. Поле action в аргументах MCP не указывается. Сервер поддерживает начальное согласование через initialize и запросы с метаданными редакции 2026-07-28.</p></section>
+<section id="api"><h2>Команды и параметры</h2><p>Команды передаются как JSON-объекты с ключом action. Поля внизу каждой строки перечислены для справки. Необязательные поля можно опускать. Обозначение read, edit или files показывает минимальные права для вызова.</p><section class="cmd" id="cmd-status"><h3>status<span>read</span></h3><p>Прочитать режим доступа, версию проекта, транспорт, выделение, уровни, текущее и последнее задание. Перед правкой запросите актуальную версию. В открытой сессии performance показывает кадры, тип отрисовки, долю времени DSP и пропуски буфера.</p></section><section class="cmd" id="cmd-inspect"><h3>inspect<span>read</span></h3><p>Получить часть проекта. view принимает overview, session, tracks, returns, sends, links, clips, takes, devices, params, catalog, plugins, notes, patterns, pattern_rows, pattern_steps, expression, clip_envelopes, cc, lanes, points, macros, modulators, markers, versions, scenes, references, formats, files, media, samples, layers, warp, tuning, transforms, variations, album, tempo, scales и meters. Для дорожек, клипов, эффектов и модуляторов используйте bus, для нот — clip. Параметры запрашиваются через device либо kind. Для сэмплов задайте bus, для Warp и коррекции высоты — clip. Для пересчёта времени укажите в tempo одно поле из time в секундах, beat в четвертях от нуля или bar по номеру такта от 1. Для clip_envelopes задайте clip, а для списка точек ещё и target. Для просмотра дублей через takes задайте bus. Список групп монтажа доступен через links. Для просмотра expression задайте clip и note. Дополнительно можно указать target из pitch, slide и pressure. Запрос sends с bus показывает посылы одного канала, без bus выдаёт всю матрицу. Для pattern_rows нужен pattern. Для pattern_steps задайте pattern и row от нуля. Для знакомства с проектом начните с session. В одном ответе будут каналы, ID, маршруты, цепи, посылы и до восьми ближайших клипов на дорожку у позиции time, beat или bar. На странице до 32 каналов. В режиме layers укажите bus дорожки мультисэмплера. В media видны источники проекта, идентификаторы asset и статус missing. В files перечислены файлы папки обмена. В открытой сессии запрос meters показывает уровни мастера и раздел scope с текущим источником, режимом БПФ и пиками выходного спектра output_peaks.</p><div class="fields"><code>view</code> <code>bus</code> <code>clip</code> <code>device</code> <code>kind</code> <code>offset</code> <code>limit</code> <code>param</code> <code>target</code> <code>time</code> <code>beat</code> <code>bar</code> <code>note</code> <code>pattern</code> <code>row</code></div></section><section class="cmd" id="cmd-describe"><h3>describe<span>read</span></h3><p>Получить список операций, поля и пример. Укажите op, чтобы получить описание одной операции.</p><div class="fields"><code>op</code></div></section><section class="cmd" id="cmd-check"><h3>check<span>read</span></h3><p>Проверить все операции на копии модели. Возвращает задание. Прочитайте изменения в job до применения.</p><div class="fields"><code>version</code> <code>label</code> <code>ops</code></div></section><section class="cmd" id="cmd-apply"><h3>apply<span>edit</span></h3><p>Применить операции в заданном порядке с одним шагом отмены. Нужна текущая версия. Проверяйте результат через job.</p><div class="fields"><code>version</code> <code>label</code> <code>ops</code></div></section><section class="cmd" id="cmd-measure"><h3>measure<span>read</span></h3><p>Измерить проект или пробный вариант с ops. Доступны типы mix, spectrum, quality, rhythm и pitch. Для последних двух нужен идентификатор аудиоклипа. Для анализа референса укажите reference от 0 до 5. В режиме phase сравниваются track и anchor на отрезке до 12 секунд. Для поканального отчёта и прогноза поправок задайте type равным channels. Можно передать объект balance с настройками из mix.balance. Интервал from, to и tail укажите вне balance. Проект не меняется. В spectrum и stereo раздел measurements.stereo содержит энергию, баланс, потери в моно, статистику частотных полос, события phase_events и пики peaks с частотой hz, временем time и добротностью q. Время дано в секундах от начала проекта либо файла референса. Для type transitions передайте объект automix с массивом clips и настройками из операции automix без mute и start. Получите анализ и до пяти предложений для каждой пары без записи звука и без изменений в проекте.</p><div class="fields"><code>version</code> <code>ops</code> <code>from</code> <code>to</code> <code>tail</code> <code>bus</code> <code>clip</code> <code>type</code> <code>reference</code> <code>track</code> <code>anchor</code> <code>channel</code> <code>window_ms</code> <code>fractional</code> <code>balance</code> <code>automix</code></div></section><section class="cmd" id="cmd-save_copy"><h3>save_copy<span>files</span></h3><p>Создать отдельный проект в папке обмена. При collect=true в копию входят исходные медиа. Текущий проект остаётся открытым.</p><div class="fields"><code>version</code> <code>name</code> <code>collect</code></div></section><section class="cmd" id="cmd-export"><h3>export<span>files</span></h3><p>Сформировать итоговый файл, дорожки, группы, MIDI или альбом. Варианты mode — mix, tracks, groups, returns, midi и album. Для пробного экспорта без изменения проекта добавьте ops. Режим album создаёт непрерывный мастер 44,1 кГц, depth 16 или 24, CUE и отчёт. При split=true формат отдельных записей выбирается из inspect formats. Если включены verify и guard или verify и normalize, превышение потолка в декодированном файле запускает повторное кодирование с запасом. Результат mix содержит encoder_passes, encoder_trim_db и initial_peak_dbtp (null без проверки). Режим returns пишет каждый активный возврат отдельно до мастера.</p><div class="fields"><code>version</code> <code>name</code> <code>ops</code> <code>from</code> <code>to</code> <code>tail</code> <code>format</code> <code>rate</code> <code>normalize</code> <code>guard</code> <code>verify</code> <code>report</code> <code>dither</code> <code>shaped</code> <code>mode</code> <code>split</code> <code>depth</code></div></section><section class="cmd" id="cmd-transport"><h3>transport<span>edit</span></h3><p>Команды play, pause, stop, seek, scene и arrangement. seconds задаёт позицию, scene — номер сцены. При воспроизведении будет слышен звук.</p><div class="fields"><code>version</code> <code>command</code> <code>seconds</code> <code>scene</code></div></section><section class="cmd" id="cmd-focus"><h3>focus<span>edit</span></h3><p>Открыть канал, клип или устройство по идентификатору. Варианты tab — devices, mixer, spectrum, spectrogram, loudness, piano, steps, clip.</p><div class="fields"><code>version</code> <code>bus</code> <code>device</code> <code>clip</code> <code>tab</code></div></section><section class="cmd" id="cmd-history"><h3>history<span>edit</span></h3><p>Отменить или повторить один шаг командой undo или redo. В истории есть и ручные изменения.</p><div class="fields"><code>version</code> <code>command</code></div></section><section class="cmd" id="cmd-job"><h3>job<span>read</span></h3><p>Прочитать состояние задания по выданному id. При разрыве связи сначала проверьте status и job.</p><div class="fields"><code>id</code></div></section><section class="cmd" id="cmd-cancel"><h3>cancel<span>read</span></h3><p>Запросить отмену текущей операции по её id. Дождитесь подтверждения через job.</p><div class="fields"><code>id</code></div></section><section class="cmd" id="cmd-stage"><h3>stage<span>edit</span></h3><p>Предложить микс без применения. В студии появится сравнение A/B с измерениями на отрезке from..to в секундах. Изначально 30 секунд, максимум 120. Получите ID предложения через job. Действует до изменения проекта.</p><div class="fields"><code>version</code> <code>ops</code> <code>label</code> <code>from</code> <code>to</code></div></section><section class="cmd" id="cmd-review"><h3>review<span>edit</span></h3><p>Прослушать или принять предложение с указанным id. show открывает панель. a, b и difference включают прослушивание. stop останавливает его. match=true выравнивает громкость сравнения. accept принимает результат одной правкой, discard отклоняет его. Само предложение звук не включает.</p><div class="fields"><code>version</code> <code>id</code> <code>command</code> <code>match</code></div></section></section>
+<section id="ops"><h2>Операции редактирования</h2><p>Поле op определяет действие. Все ID передаются строками. Разрешены master, return_a…return_l, selected_track, selected_clip, selected_device. Имя в as начинается со знака $ и действует до конца текущего массива. Индексы начинаются с нуля. Позиции на общей шкале измеряются в секундах. Позиции и длительность MIDI-нот задаются в четвертях от начала клипа.</p><section class="cmd" id="cmd-project.set"><h3>project.set<span>edit</span></h3><p>Изменить темп 30–320 BPM, размер, тональность и границы цикла. root от 0 до 11, где 0 соответствует до. Цель от −36 до −5 LUFS, потолок от −12 до 0 dBTP.</p><div class="fields"><code>title</code> <code>bpm</code> <code>numerator</code> <code>denominator</code> <code>root</code> <code>scale</code> <code>target</code> <code>ceiling</code> <code>loop</code> <code>loop_start</code> <code>loop_end</code></div></section><section class="cmd" id="cmd-track.add"><h3>track.add<span>edit</span></h3><p>Создать дорожку. Доступны sine, triangle, saw, square, keys, drums, pads. Poly и инструменты VST подключаются через effect.add. Для мультисэмплера укажите multi.</p><div class="fields"><code>as</code> <code>name</code> <code>instrument</code> <code>color</code> <code>output</code></div></section><section class="cmd" id="cmd-track.move"><h3>track.move<span>edit</span></h3><p>Переместить дорожку на позицию index.</p><div class="fields"><code>track</code> <code>index</code></div></section><section class="cmd" id="cmd-track.remove"><h3>track.remove<span>edit</span></h3><p>Удалить дорожку вместе с клипами и очистить связанные входы и боковые цепи.</p><div class="fields"><code>track</code></div></section><section class="cmd" id="cmd-group.add"><h3>group.add<span>edit</span></h3><p>Создать группу. В поле output укажите родительскую группу либо master.</p><div class="fields"><code>as</code> <code>name</code> <code>output</code></div></section><section class="cmd" id="cmd-group.remove"><h3>group.remove<span>edit</span></h3><p>Разгруппировать. Каналы переходят в родительскую группу.</p><div class="fields"><code>bus</code></div></section><section class="cmd" id="cmd-bus.set"><h3>bus.set<span>edit</span></h3><p>Настроить канал. Громкость в дБ, панорама и кроссфейдер от −1 до 1, ширина от 0 до 2, посылы от 0 до 1, задержка дорожки ±250 мс. cross_group принимает −1, 0, 1. Кривая кроссфейдера мастера cross_law выбирается из power, linear, full, soft, overlap, dip и cut. Коррекцию trim можно менять от −24 до 24 дБ независимо от громкости.</p><div class="fields"><code>bus</code> <code>name</code> <code>volume</code> <code>pan</code> <code>width</code> <code>mute</code> <code>solo</code> <code>mono</code> <code>invert</code> <code>bypass</code> <code>send_a</code> <code>send_b</code> <code>pre_a</code> <code>pre_b</code> <code>delay_ms</code> <code>output</code> <code>cross_group</code> <code>crossfade</code> <code>cross_law</code> <code>trim</code></div></section><section class="cmd" id="cmd-track.set"><h3>track.set<span>edit</span></h3><p>Задать инструмент, цвет от 0 до 7, атаку, отпускание и строй.</p><div class="fields"><code>track</code> <code>instrument</code> <code>color</code> <code>attack</code> <code>release</code> <code>tune</code></div></section><section class="cmd" id="cmd-media.import"><h3>media.import<span>files</span></h3><p>Импортировать аудио или звуковой поток видео по имени файла в папке обмена. Для MIDI дорожки создаются автоматически. Нумерация потоков начинается с нуля. Вместо start можно указать beat в четвертях от нуля либо bar по номеру такта от 1. В пустой проект импортируется и карта темпа MIDI. Этот выбор меняется полем tempo.</p><div class="fields"><code>as</code> <code>track</code> <code>file</code> <code>start</code> <code>scene</code> <code>session_only</code> <code>stream</code> <code>name</code> <code>beat</code> <code>bar</code> <code>tempo</code></div></section><section class="cmd" id="cmd-reference.set"><h3>reference.set<span>files</span></h3><p>Загрузить референс в ячейку 0–5, выполнить замер и выбрать его. Для видео используется первый звуковой поток.</p><div class="fields"><code>index</code> <code>file</code> <code>stream</code> <code>gain</code> <code>offset</code></div></section><section class="cmd" id="cmd-reference.select"><h3>reference.select<span>edit</span></h3><p>Выбрать загруженный референс по номеру.</p><div class="fields"><code>index</code></div></section><section class="cmd" id="cmd-clip.add"><h3>clip.add<span>edit</span></h3><p>Создать MIDI-клип. Позиция start в секундах, длина beats в четвертях. Вместо start можно указать beat в четвертях от нуля либо bar по номеру такта от 1.</p><div class="fields"><code>as</code> <code>track</code> <code>start</code> <code>beats</code> <code>name</code> <code>scene</code> <code>session_only</code> <code>beat</code> <code>bar</code></div></section><section class="cmd" id="cmd-clip.set"><h3>clip.set<span>edit</span></h3><p>Изменить клип или перенести его между дорожками. Скорость 0,0625–16. Форма затухания line, power, smooth, equal_power, equal_s или root. У каждого края можно менять curve_in или curve_out и изгиб bend_in или bend_out от −0,98 до 0,98. Номер сцены −1 снимает назначение. Вместо start можно указать beat в четвертях от нуля либо bar по номеру такта от 1.</p><div class="fields"><code>clip</code> <code>name</code> <code>start</code> <code>duration</code> <code>offset</code> <code>gain</code> <code>fade_in</code> <code>fade_out</code> <code>curve</code> <code>mute</code> <code>reverse</code> <code>speed</code> <code>scene</code> <code>session_only</code> <code>track</code> <code>beat</code> <code>bar</code> <code>curve_in</code> <code>curve_out</code> <code>bend_in</code> <code>bend_out</code></div></section><section class="cmd" id="cmd-clip.copy"><h3>clip.copy<span>edit</span></h3><p>Скопировать клип на нужную позицию. Ноты копии получают новые идентификаторы. Вместо start можно указать beat в четвертях от нуля либо bar по номеру такта от 1.</p><div class="fields"><code>as</code> <code>clip</code> <code>track</code> <code>start</code> <code>scene</code> <code>session_only</code> <code>name</code> <code>beat</code> <code>bar</code></div></section><section class="cmd" id="cmd-clip.split"><h3>clip.split<span>edit</span></h3><p>Разрезать по времени в секундах. as обозначает правую часть. Для аудио параметр zero_ms задаёт радиус поиска перехода через ноль от 0 до 100 мс. Разрез сохраняет форму фейдов.</p><div class="fields"><code>as</code> <code>clip</code> <code>at</code> <code>zero_ms</code></div></section><section class="cmd" id="cmd-clip.trim"><h3>clip.trim<span>edit</span></h3><p>Оставить участок from–to на временной шкале. Исходный файл сохраняется целиком.</p><div class="fields"><code>clip</code> <code>from</code> <code>to</code></div></section><section class="cmd" id="cmd-clip.remove"><h3>clip.remove<span>edit</span></h3><p>Удалить клип с временной шкалы и из сцен.</p><div class="fields"><code>clip</code></div></section><section class="cmd" id="cmd-clip.silence"><h3>clip.silence<span>edit</span></h3><p>Убрать тишину по краям. Порог задаётся в дБ, запас по времени в секундах.</p><div class="fields"><code>clip</code> <code>threshold</code> <code>margin</code></div></section><section class="cmd" id="cmd-clip.stretch"><h3>clip.stretch<span>files</span></h3><p>Изменить длительность и высоту на ±24 полутона в новом аудиофайле. formants включает сохранение формант.</p><div class="fields"><code>clip</code> <code>duration</code> <code>semitones</code> <code>formants</code></div></section><section class="cmd" id="cmd-clip.tune"><h3>clip.tune<span>files</span></h3><p>Определить высоту одноголосной записи и скорректировать по гамме проекта. Сила коррекции в процентах, сдвиг ±12 полутонов, настройка ля 400–480 Гц. Можно выбрать опорную MIDI-дорожку guide, диапазон auto/voice/bass/high, канал auto/left/right/side и поправки к нотам [{index,target,bypass}], где target — высота в MIDI.</p><div class="fields"><code>clip</code> <code>strength</code> <code>flatten</code> <code>glide</code> <code>transpose</code> <code>preserve</code> <code>reference</code> <code>gate</code> <code>minimum</code> <code>guide</code> <code>certainty</code> <code>channel</code> <code>range</code> <code>formants</code> <code>notes</code></div></section><section class="cmd" id="cmd-track.crossfade"><h3>track.crossfade<span>edit</span></h3><p>Сформировать переходы на перекрытиях соседних клипов длительностью до seconds.</p><div class="fields"><code>track</code> <code>seconds</code></div></section><section class="cmd" id="cmd-notes.write"><h3>notes.write<span>edit</span></h3><p>Дописать ноты. replace=true заменяет набор целиком. Каждая запись содержит beat, length, key, при необходимости velocity, chance и mute. Клавиша 0–127, сила 1–127, вероятность 0–1. Дополнительно можно указать разброс силы удара deviation от −126 до 126 и скорость отпускания release от 0 до 127. У каждой ноты можно задать объект expression с полями pitch, slide и pressure как в notes.expression.</p><div class="fields"><code>clip</code> <code>notes</code> <code>replace</code></div></section><section class="cmd" id="cmd-notes.set"><h3>notes.set<span>edit</span></h3><p>Изменить параметры нот по их строковым идентификаторам. Дополнительно можно указать разброс силы удара deviation от −126 до 126 и скорость отпускания release от 0 до 127. Можно задать объект expression с полями pitch, slide и pressure как в notes.expression.</p><div class="fields"><code>clip</code> <code>ids</code> <code>beat</code> <code>length</code> <code>key</code> <code>velocity</code> <code>chance</code> <code>mute</code> <code>deviation</code> <code>release</code> <code>expression</code></div></section><section class="cmd" id="cmd-notes.remove"><h3>notes.remove<span>edit</span></h3><p>Удалить заданные ноты.</p><div class="fields"><code>clip</code> <code>ids</code></div></section><section class="cmd" id="cmd-notes.adjust"><h3>notes.adjust<span>edit</span></h3><p>Перенести, транспонировать и квантовать ноты. Шаг сетки в четвертях, сила привязки от 0 до 1. Без ids меняются все ноты. Дополнительно можно указать разброс силы удара deviation от −126 до 126 и скорость отпускания release от 0 до 127.</p><div class="fields"><code>clip</code> <code>ids</code> <code>transpose</code> <code>move</code> <code>velocity_scale</code> <code>length_scale</code> <code>quantize</code> <code>strength</code> <code>deviation</code> <code>release</code></div></section><section class="cmd" id="cmd-cc.write"><h3>cc.write<span>edit</span></h3><p>События с beat и value. CC 0–127, изгиб высоты 128, давление 129, программа 130, полифоническое давление 131–258. Изгиб задаётся от 0 до 16383, остальные значения от 0 до 127.</p><div class="fields"><code>clip</code> <code>controller</code> <code>points</code> <code>replace</code></div></section><section class="cmd" id="cmd-effect.add"><h3>effect.add<span>edit</span></h3><p>Добавить устройство из inspect catalog или kind=plugin с номером из inspect plugins. По умолчанию вставляется перед последним лимитером. params связывает строковый индекс со значением. Для spectral укажите fft степенью двойки от 512 до 16384.</p><div class="fields"><code>as</code> <code>bus</code> <code>kind</code> <code>index</code> <code>plugin</code> <code>enabled</code> <code>mix</code> <code>params</code> <code>phase</code> <code>oversampling</code> <code>sidechain</code> <code>fft</code></div></section><section class="cmd" id="cmd-effect.set"><h3>effect.set<span>edit</span></h3><p>Изменить обработку. Диапазоны встроенных параметров берите из inspect params. Значения VST и mix от 0 до 1. Для EQ доступны режимы phase 0–3. Передискретизация 1, 2, 4, 8. Для spectral укажите fft степенью двойки от 512 до 16384.</p><div class="fields"><code>device</code> <code>enabled</code> <code>mix</code> <code>params</code> <code>phase</code> <code>oversampling</code> <code>sidechain</code> <code>fft</code></div></section><section class="cmd" id="cmd-effect.move"><h3>effect.move<span>edit</span></h3><p>Изменить позицию последовательного эффекта в цепочке.</p><div class="fields"><code>device</code> <code>index</code></div></section><section class="cmd" id="cmd-effect.remove"><h3>effect.remove<span>edit</span></h3><p>Убрать устройство и его назначения. Ветки удалённого параллельного блока становятся последовательными.</p><div class="fields"><code>device</code></div></section><section class="cmd" id="cmd-eq.band"><h3>eq.band<span>edit</span></h3><p>Настроить полосу от 0 до 7. Формы bell, low_shelf, high_shelf, high_pass, low_pass, notch, band_pass. Каналы stereo, mid, side, left, right.</p><div class="fields"><code>device</code> <code>band</code> <code>hz</code> <code>db</code> <code>q</code> <code>type</code> <code>channel</code> <code>enabled</code></div></section><section class="cmd" id="cmd-chain.set"><h3>chain.set<span>edit</span></h3><p>Режимы blend, sum, zones, mid_side, left_right, bands2, bands3, bands4. Частоты раздела cuts указываются в Гц. Доступны от двух до четырёх веток.</p><div class="fields"><code>device</code> <code>mode</code> <code>count</code> <code>cuts</code> <code>power</code> <code>names</code> <code>reset_zones</code></div></section><section class="cmd" id="cmd-chain.assign"><h3>chain.assign<span>edit</span></h3><p>Направить эффект в ветку A, B, C или D указанного блока. Значения before и after выводят устройство в последовательную цепь.</p><div class="fields"><code>device</code> <code>parent</code> <code>branch</code></div></section><section class="cmd" id="cmd-macro.set"><h3>macro.set<span>edit</span></h3><p>Изменить макрос 0–15. Значение от 0 до 100. Автоматизация имеет приоритет.</p><div class="fields"><code>bus</code> <code>index</code> <code>value</code> <code>name</code> <code>protect</code></div></section><section class="cmd" id="cmd-macro.map"><h3>macro.map<span>edit</span></h3><p>Назначить параметр или баланс обработки с индексом −1 макросу. Диапазон VST и баланс здесь задаются в процентах.</p><div class="fields"><code>device</code> <code>param</code> <code>index</code> <code>low</code> <code>high</code> <code>curve</code> <code>start</code> <code>end</code></div></section><section class="cmd" id="cmd-macro.unmap"><h3>macro.unmap<span>edit</span></h3><p>Снять назначение параметра.</p><div class="fields"><code>device</code> <code>param</code></div></section><section class="cmd" id="cmd-automation.write"><h3>automation.write<span>edit</span></h3><p>Задать точки с time, value, при необходимости bend от −0,985 до 0,985 и hold. Цели volume, pan, width, send_a…send_l, parameter, macro, crossfade, trim. Для параметра укажите device и param.</p><div class="fields"><code>bus</code> <code>target</code> <code>device</code> <code>param</code> <code>points</code> <code>replace</code> <code>enabled</code></div></section><section class="cmd" id="cmd-automation.remove"><h3>automation.remove<span>edit</span></h3><p>Удалить соответствующую линию автоматизации.</p><div class="fields"><code>bus</code> <code>target</code> <code>device</code> <code>param</code></div></section><section class="cmd" id="cmd-marker.add"><h3>marker.add<span>edit</span></h3><p>Добавить маркер с названием и данными записи. Вместо time можно указать beat в четвертях от нуля либо bar по номеру такта от 1.</p><div class="fields"><code>time</code> <code>title</code> <code>artist</code> <code>isrc</code> <code>beat</code> <code>bar</code></div></section><section class="cmd" id="cmd-marker.remove"><h3>marker.remove<span>edit</span></h3><p>Убрать маркер с указанным индексом.</p><div class="fields"><code>index</code></div></section><section class="cmd" id="cmd-scene.set"><h3>scene.set<span>edit</span></h3><p>Изменить сцену 0..63. Цвет от −1 до 7. Параметр stop_empty останавливает пустые позиции. Действия после сцены такие же, как в clip.follow.</p><div class="fields"><code>index</code> <code>name</code> <code>color</code> <code>stop_empty</code> <code>follow</code> <code>repeats</code> <code>chance</code> <code>jump</code> <code>beats</code></div></section><section class="cmd" id="cmd-mix.store"><h3>mix.store<span>edit</span></h3><p>Записать состояние микса в слот 0–3. Предыдущее содержимое этого слота заменяется.</p><div class="fields"><code>index</code> <code>name</code></div></section><section class="cmd" id="cmd-mix.recall"><h3>mix.recall<span>edit</span></h3><p>Применить сохранённый микс только на мастер или на все соответствующие каналы.</p><div class="fields"><code>index</code> <code>master_only</code></div></section><section class="cmd" id="cmd-master.level"><h3>master.level<span>edit</span></h3><p>Измерить громкость, настроить итоговый лимитер, проверить уровень после изменения.</p><div class="fields"><code>target</code> <code>ceiling</code></div></section><section class="cmd" id="cmd-master.assist"><h3>master.assist<span>edit</span></h3><p>Подобрать мастер-цепочку по измерениям. Стили natural, warm, presence, punch, speech, level, reference, combined.</p><div class="fields"><code>style</code> <code>target</code> <code>ceiling</code> <code>tone</code> <code>compression</code> <code>center</code> <code>width</code> <code>budget</code> <code>clean_dc</code></div></section><section class="cmd" id="cmd-master.match"><h3>master.match<span>edit</span></h3><p>Добавить графический эквалайзер по спектру референса перед лимитером. Сила 0–1, сглаживание 0–5, предел 0–12 дБ.</p><div class="fields"><code>amount</code> <code>smooth</code> <code>limit</code> <code>low</code> <code>high</code></div></section><section class="cmd" id="cmd-automix"><h3>automix<span>files</span></h3><p>Собрать сет из 2–64 аудиоклипов. В bpm передайте число или null для каждого трека. Стиль smart, blend, bass, filter, echo или cut. Скорость smart, ramp или free. Флаг find подбирает точки по ритму и уровню. В pairs укажите по одному элементу для каждой пары в итоговом порядке, null или объект с настройками перехода. Вариант choice выбирается по номеру, 0 для исходного и 1–5 для предложений. Для ручной установки вместо choice используйте out и in в секундах от начала клипа и cross в процентах. По умолчанию match, skip, markers и mute включены.</p><div class="fields"><code>clips</code> <code>bpm</code> <code>style</code> <code>speed</code> <code>bars</code> <code>meter</code> <code>seconds</code> <code>cross</code> <code>frequency</code> <code>level</code> <code>organize</code> <code>match</code> <code>skip</code> <code>markers</code> <code>find</code> <code>pairs</code> <code>mute</code> <code>start</code></div></section><section class="cmd" id="cmd-clip.stems"><h3>clip.stems<span>files</span></h3><p>Разделить клип на дорожки в новой группе. Режимы vocals (голос и минус), four (ударные, бас, прочее и вокал), six (ещё гитара и фортепиано), mid_side, transients (атаки и тон), bands (низ, середина, верх). Первые три используют локальную модель Demucs. По умолчанию исходный клип заглушается. as обозначает группу, массивы track_as и clip_as дают имена дорожкам и клипам.</p><div class="fields"><code>clip</code> <code>as</code> <code>name</code> <code>mode</code> <code>mute</code> <code>reconstruct</code> <code>threads</code> <code>low</code> <code>high</code> <code>track_as</code> <code>clip_as</code></div></section><section class="cmd" id="cmd-clip.repair"><h3>clip.repair<span>files</span></h3><p>Обработать участок клипа от from до to в секундах. Режимы band, noise, click, hum, dc, declip. Канал stereo, left, right, mid либо side. Доля эффекта amount от 0 до 1, частоты в Гц, усиление db от −96 до +18 дБ. В режиме noise нужен фрагмент шума noise_from, noise_to. Для гула изначально 50 Гц и шесть гармоник, для клиппинга порог threshold в дБFS.</p><div class="fields"><code>clip</code> <code>mode</code> <code>channel</code> <code>from</code> <code>to</code> <code>fade_ms</code> <code>amount</code> <code>fft</code> <code>low</code> <code>high</code> <code>feather</code> <code>db</code> <code>noise_from</code> <code>noise_to</code> <code>sensitivity</code> <code>limit</code> <code>mains</code> <code>bandwidth</code> <code>harmonics</code> <code>threshold</code></div></section><section class="cmd" id="cmd-clip.warp"><h3>clip.warp<span>files</span></h3><p>Изменить длительность от исходной записи. beats задаёт длину в четвертях. В markers укажите внутренние метки {source,beat} в секундах исходника и четвертях либо задайте шаг quantize и силу 0..1. follow связывает длительность с темпом. Пустой массив меток равномерно растягивает звук.</p><div class="fields"><code>clip</code> <code>beats</code> <code>markers</code> <code>quantize</code> <code>strength</code> <code>semitones</code> <code>formants</code> <code>follow</code></div></section><section class="cmd" id="cmd-clip.unwarp"><h3>clip.unwarp<span>edit</span></h3><p>Вернуть соответствующий участок исходной записи после Warp.</p><div class="fields"><code>clip</code></div></section><section class="cmd" id="cmd-clip.untune"><h3>clip.untune<span>edit</span></h3><p>Вернуть звук до коррекции высоты, если обработанный клип не подрезан.</p><div class="fields"><code>clip</code></div></section><section class="cmd" id="cmd-clip.to_midi"><h3>clip.to_midi<span>edit</span></h3><p>Снять одноголосную мелодию (melody) или атаки (hits) в MIDI. Новая дорожка по умолчанию заглушена. expression добавляет изгиб высоты, key задаёт ноту удара от 0 до 127. as обозначает дорожку, clip_as обозначает её клип.</p><div class="fields"><code>clip</code> <code>as</code> <code>clip_as</code> <code>name</code> <code>mode</code> <code>mute</code> <code>expression</code> <code>key</code> <code>channel</code> <code>range</code> <code>gate</code> <code>certainty</code> <code>minimum</code> <code>reference</code></div></section><section class="cmd" id="cmd-clip.slice"><h3>clip.slice<span>edit</span></h3><p>Нарезать клип на пэды с MIDI-партией. По умолчанию исходник заглушается. Для равных частей задайте count 1..92, для ручных границ — массив points в секундах клипа. Без них границы выбираются по атакам. Первая нота root по умолчанию равна 36.</p><div class="fields"><code>clip</code> <code>as</code> <code>clip_as</code> <code>name</code> <code>mute</code> <code>root</code> <code>count</code> <code>points</code> <code>gap_ms</code></div></section><section class="cmd" id="cmd-sample.load"><h3>sample.load<span>files</span></h3><p>Загрузить сэмпл из папки обмена. При наличии MIDI-ноты key назначается пэд, без неё — клавишный сэмплер. stream задаёт номер аудиопотока с нуля.</p><div class="fields"><code>track</code> <code>key</code> <code>file</code> <code>stream</code> <code>name</code></div></section><section class="cmd" id="cmd-sample.set"><h3>sample.set<span>edit</span></h3><p>Назначить аудиоклип или изменить сэмпл на пэде (key 0..127) или клавишах (без key). Границы от 0 до 1 исходника, время в мс, панорама ±100, уровень в дБ, высота в полутонах. Режимы gate, one_shot, loop, ping_pong и фильтры off, low_pass, high_pass, band_pass.</p><div class="fields"><code>track</code> <code>key</code> <code>clip</code> <code>name</code> <code>mode</code> <code>start</code> <code>end</code> <code>loop_start</code> <code>loop_end</code> <code>crossfade</code> <code>gain</code> <code>pan</code> <code>tune</code> <code>root</code> <code>speed</code> <code>reverse</code> <code>attack</code> <code>decay</code> <code>sustain</code> <code>release</code> <code>velocity</code> <code>filter</code> <code>cutoff</code> <code>resonance</code> <code>choke</code> <code>fade_in</code> <code>fade_out</code></div></section><section class="cmd" id="cmd-sample.clear"><h3>sample.clear<span>edit</span></h3><p>Очистить пэд key или клавишный сэмплер без key. Исходный файл сохраняется.</p><div class="fields"><code>track</code> <code>key</code></div></section><section class="cmd" id="cmd-track.align"><h3>track.align<span>edit</span></h3><p>Согласовать задержку и полярность с дорожкой anchor по корреляции после эффектов. Окно до 12 секунд, канал auto/mid/left/right/side. Поиск до ±250 мс. При неоднозначном результате нужен force. Предварительный замер доступен через measure с типом phase.</p><div class="fields"><code>track</code> <code>anchor</code> <code>from</code> <code>to</code> <code>channel</code> <code>window_ms</code> <code>fractional</code> <code>force</code></div></section><section class="cmd" id="cmd-track.copy"><h3>track.copy<span>edit</span></h3><p>Скопировать дорожку, сэмплы, автоматизацию и отдельные экземпляры плагинов. clips=false создаёт копию без клипов. Аппаратный MIDI-выход отключается.</p><div class="fields"><code>track</code> <code>as</code> <code>name</code> <code>clips</code> <code>mute</code></div></section><section class="cmd" id="cmd-track.freeze"><h3>track.freeze<span>files</span></h3><p>Пересчитать дорожку с эффектами до фейдера в отдельный аудиофайл для экономии процессора. Исходные клипы и устройства сохраняются.</p><div class="fields"><code>track</code></div></section><section class="cmd" id="cmd-track.unfreeze"><h3>track.unfreeze<span>edit</span></h3><p>Вернуть обработку дорожки в реальном времени.</p><div class="fields"><code>track</code></div></section><section class="cmd" id="cmd-time.edit"><h3>time.edit<span>edit</span></h3><p>Вставить тишину (insert), удалить время (remove) или повторить (repeat) интервал от from до to на всех дорожках вместе с автоматизацией, маркерами и циклом.</p><div class="fields"><code>mode</code> <code>from</code> <code>to</code></div></section><section class="cmd" id="cmd-time.consolidate"><h3>time.consolidate<span>files</span></h3><p>Склеить область от from до to на дорожках от track до through включительно до обработки эффектами. Звук и MIDI остаются раздельными. as обозначает первый новый клип.</p><div class="fields"><code>track</code> <code>through</code> <code>from</code> <code>to</code> <code>as</code></div></section><section class="cmd" id="cmd-clip.follow"><h3>clip.follow<span>edit</span></h3><p>Действие после клипа выбирается из loop, stop, next, previous, first, last, jump, any, other, restart. Повторов от 1 до 128, вероятность 0..100, цель jump от 0 до 63. При beats=0 длительность задаёт сам клип.</p><div class="fields"><code>clip</code> <code>follow</code> <code>repeats</code> <code>chance</code> <code>jump</code> <code>beats</code></div></section><section class="cmd" id="cmd-notes.transform"><h3>notes.transform<span>edit</span></h3><p>Преобразовать ноты. Виды и параметры перечислены в inspect transforms. В params задайте реальные значения по индексам. Можно указать список нот ids, вариант style, число шагов на четверть division и seed. Для грува groove указывает на аудио- или MIDI-клип.</p><div class="fields"><code>clip</code> <code>kind</code> <code>ids</code> <code>style</code> <code>division</code> <code>params</code> <code>seed</code> <code>groove</code> <code>root</code> <code>scale</code></div></section><section class="cmd" id="cmd-notes.arp"><h3>notes.arp<span>edit</span></h3><p>Записать работу включённых арпеджиаторов в ноты новой дорожки. По умолчанию исходный клип заглушается, на копии арпеджиаторы отключаются.</p><div class="fields"><code>clip</code> <code>as</code> <code>clip_as</code> <code>name</code> <code>mute</code></div></section><section class="cmd" id="cmd-macro.variation"><h3>macro.variation<span>edit</span></h3><p>Работа с вариантами макросов. Режимы store, recall, morph, clear, random. Индексы от 0 до 7. Для morph укажите index, to и долю amount от 0 до 1. Для random доля от 0 до 100. Защищённые ручки сохраняют значения.</p><div class="fields"><code>bus</code> <code>mode</code> <code>index</code> <code>to</code> <code>amount</code> <code>name</code> <code>seed</code></div></section><section class="cmd" id="cmd-marker.set"><h3>marker.set<span>edit</span></h3><p>Изменить маркер по индексу. При переносе индекс может измениться. Значение null очищает имя исполнителя или ISRC.</p><div class="fields"><code>index</code> <code>time</code> <code>title</code> <code>artist</code> <code>isrc</code></div></section><section class="cmd" id="cmd-reference.edit"><h3>reference.edit<span>edit</span></h3><p>Уровень, смещение, вес от 0 до 1 и интервал референса в секундах исходника. Два нуля возвращают всю запись.</p><div class="fields"><code>index</code> <code>gain</code> <code>offset</code> <code>from</code> <code>to</code> <code>weight</code></div></section><section class="cmd" id="cmd-album.set"><h3>album.set<span>edit</span></h3><p>Задать название альбома, исполнителя, жанр, дату и код UPC или EAN. Значение null очищает поле.</p><div class="fields"><code>title</code> <code>artist</code> <code>genre</code> <code>date</code> <code>barcode</code></div></section><section class="cmd" id="cmd-album.artwork"><h3>album.artwork<span>files</span></h3><p>Выбрать обложку JPEG или PNG из папки обмена. Значение file=null снимает обложку.</p><div class="fields"><code>file</code></div></section><section class="cmd" id="cmd-album.append"><h3>album.append<span>files</span></h3><p>Собрать альбом из файлов в указанном порядке. Промежуток gap от −15 до 30 секунд. Отрицательное значение создаёт перекрытие соседних записей. match согласует уровни по громкости и пикам.</p><div class="fields"><code>files</code> <code>gap</code> <code>match</code></div></section><section class="cmd" id="cmd-id.bind"><h3>id.bind<span>edit</span></h3><p>Назначить псевдоним уже существующему объекту. Для kind track или group используется индекс с нуля в проекте. Для device или clip также укажите bus. Псевдоним сохраняется при перестановке объектов внутри сценария.</p><div class="fields"><code>as</code> <code>kind</code> <code>index</code> <code>bus</code></div></section><section class="cmd" id="cmd-mod.add"><h3>mod.add<span>edit</span></h3><p>Добавить модулятор на канал bus, до восьми на канал. Можно задать $псевдоним в as и сразу связать с параметром через поля mod.map. Форма wave — sine, triangle, pulse, rise, fall, hold, drift, shape или follower. При sync=true период beats измеряется в четвертях, иначе frequency в Гц. Фаза phase 0…360°, skew ±98, перезапуск restart в четвертях либо 0, smooth/attack/release в мс, steps 0…64. Кривая curve содержит от 2 до 256 точек с x и y 0…1, bend ±0,99 и hold. Первая x=0, последняя x=1. Для follower задайте source с ID дорожки либо self, detector peak/rms/mid/side/left/right, gain/floor/ceiling в дБ, highpass/lowpass в Гц.</p><div class="fields"><code>bus</code> <code>as</code> <code>wave</code> <code>name</code> <code>enabled</code> <code>sync</code> <code>frequency</code> <code>beats</code> <code>phase</code> <code>skew</code> <code>smooth</code> <code>restart</code> <code>steps</code> <code>gain</code> <code>attack</code> <code>release</code> <code>highpass</code> <code>lowpass</code> <code>floor</code> <code>ceiling</code> <code>seed</code> <code>source</code> <code>detector</code> <code>curve</code> <code>target</code> <code>param</code> <code>low</code> <code>high</code> <code>relative</code> <code>active</code></div></section><section class="cmd" id="cmd-mod.set"><h3>mod.set<span>edit</span></h3><p>Изменить mod на канале bus. Позиция position от нуля задаёт порядок обработки. Форма wave — sine, triangle, pulse, rise, fall, hold, drift, shape или follower. При sync=true период beats измеряется в четвертях, иначе frequency в Гц. Фаза phase 0…360°, skew ±98, перезапуск restart в четвертях либо 0, smooth/attack/release в мс, steps 0…64. Кривая curve содержит от 2 до 256 точек с x и y 0…1, bend ±0,99 и hold. Первая x=0, последняя x=1. Для follower задайте source с ID дорожки либо self, detector peak/rms/mid/side/left/right, gain/floor/ceiling в дБ, highpass/lowpass в Гц.</p><div class="fields"><code>bus</code> <code>mod</code> <code>wave</code> <code>name</code> <code>enabled</code> <code>sync</code> <code>frequency</code> <code>beats</code> <code>phase</code> <code>skew</code> <code>smooth</code> <code>restart</code> <code>steps</code> <code>gain</code> <code>attack</code> <code>release</code> <code>highpass</code> <code>lowpass</code> <code>floor</code> <code>ceiling</code> <code>seed</code> <code>source</code> <code>detector</code> <code>curve</code> <code>position</code></div></section><section class="cmd" id="cmd-mod.map"><h3>mod.map<span>edit</span></h3><p>Соединить mod с volume (−72…12 дБ), pan (−1…1), width (0…2), send_a…send_l (0…1) или macro (param 0…15, 0…100 %). low/high задают границы, при relative=true они прибавляются к автоматизации. active=false временно отключает связь.</p><div class="fields"><code>bus</code> <code>mod</code> <code>target</code> <code>param</code> <code>low</code> <code>high</code> <code>relative</code> <code>active</code></div></section><section class="cmd" id="cmd-mod.unmap"><h3>mod.unmap<span>edit</span></h3><p>Снять одно назначение с mod. Для макроса укажите param.</p><div class="fields"><code>bus</code> <code>mod</code> <code>target</code> <code>param</code></div></section><section class="cmd" id="cmd-mod.remove"><h3>mod.remove<span>edit</span></h3><p>Удалить выбранный модулятор и его связи. Сохранить автоматизацию.</p><div class="fields"><code>bus</code> <code>mod</code></div></section><section class="cmd" id="cmd-mod.print"><h3>mod.print<span>edit</span></h3><p>Свести все активные связи выбранного параметра и его автоматизацию в одну редактируемую линию на всю аранжировку. Записанные связи отключаются, другие продолжают работать. Укажите target как для mod.map, для макроса нужен param.</p><div class="fields"><code>bus</code> <code>target</code> <code>param</code></div></section><section class="cmd" id="cmd-tempo.replace"><h3>tempo.replace<span>edit</span></h3><p>Заменить карту темпа проекта. В points запишите по возрастанию beat в четвертях от нуля, bpm от 30 до 320, при смене размера numerator и denominator, для плавного перехода к следующей точке ramp. Начните с нулевой доли. Для связанного аудио нужен доступ к файлам. Перенос начала аудиоклипов, автоматизации и маркеров включается отдельно. Перенос цикла включён.</p><div class="fields"><code>points</code> <code>move_audio</code> <code>move_automation</code> <code>move_markers</code> <code>move_loop</code></div></section><section class="cmd" id="cmd-tempo.set"><h3>tempo.set<span>edit</span></h3><p>Добавить или изменить точку темпа по номеру четверти beat. Уберите смену размера через inherit. Для связанного аудио нужен доступ к файлам. Перенос начала аудиоклипов, автоматизации и маркеров включается отдельно. Перенос цикла включён.</p><div class="fields"><code>beat</code> <code>bpm</code> <code>numerator</code> <code>denominator</code> <code>ramp</code> <code>inherit</code> <code>move_audio</code> <code>move_automation</code> <code>move_markers</code> <code>move_loop</code></div></section><section class="cmd" id="cmd-tempo.remove"><h3>tempo.remove<span>edit</span></h3><p>Удалить точку на четверти beat. Нулевую точку удалить нельзя. Для связанного аудио нужен доступ к файлам. Перенос начала аудиоклипов, автоматизации и маркеров включается отдельно. Перенос цикла включён.</p><div class="fields"><code>beat</code> <code>move_audio</code> <code>move_automation</code> <code>move_markers</code> <code>move_loop</code></div></section><section class="cmd" id="cmd-tempo.clear"><h3>tempo.clear<span>edit</span></h3><p>Вернуться к постоянному темпу и размеру. По умолчанию берутся первые значения проекта. Для связанного аудио нужен доступ к файлам. Перенос начала аудиоклипов, автоматизации и маркеров включается отдельно. Перенос цикла включён.</p><div class="fields"><code>bpm</code> <code>numerator</code> <code>denominator</code> <code>move_audio</code> <code>move_automation</code> <code>move_markers</code> <code>move_loop</code></div></section><section class="cmd" id="cmd-tempo.leader"><h3>tempo.leader<span>edit</span></h3><p>Получить темп на участке из меток Warp аудиоклипа с сохранением смен размера. Для связанного аудио нужен доступ к файлам. Перенос начала аудиоклипов, автоматизации и маркеров включается отдельно. Перенос цикла включён.</p><div class="fields"><code>clip</code> <code>move_audio</code> <code>move_automation</code> <code>move_markers</code> <code>move_loop</code></div></section><section class="cmd" id="cmd-envelope.set"><h3>envelope.set<span>edit</span></h3><p>Задать огибающую клипа. У аудио есть gain, pan, width, mid, side, offset, у MIDI — velocity, transpose, chance, gate, deviation, release. Диапазоны доступны через inspect clip_envelopes. Точки по возрастанию с beat в четвертях либо phase от 0 до 1, значением value и при желании bend до ±0,985 и hold. Для готовой формы rise, fall, triangle, sine, square, saw, steps или random укажите low, high и от 1 до 128 повторов. Период в четвертях, ноль подстраивается под длину клипа. Положительный offset сдвигает чтение вперёд. loop включает цикл, restart начинает его заново при повторе клипа.</p><div class="fields"><code>clip</code> <code>target</code> <code>points</code> <code>shape</code> <code>low</code> <code>high</code> <code>repetitions</code> <code>seed</code> <code>period</code> <code>offset</code> <code>loop</code> <code>restart</code> <code>enabled</code></div></section><section class="cmd" id="cmd-envelope.copy"><h3>envelope.copy<span>edit</span></h3><p>Скопировать огибающую target из source на клип того же типа. Связанная кривая примет длину нового клипа.</p><div class="fields"><code>clip</code> <code>source</code> <code>target</code></div></section><section class="cmd" id="cmd-envelope.remove"><h3>envelope.remove<span>edit</span></h3><p>Убрать огибающую одного параметра клипа.</p><div class="fields"><code>clip</code> <code>target</code></div></section><section class="cmd" id="cmd-envelope.print"><h3>envelope.print<span>edit</span></h3><p>Записать огибающие в ноты первого прохода либо создать новый WAV float с огибающими, уровнем и фейдами клипа в режиме files. Удаляет все огибающие клипа.</p><div class="fields"><code>clip</code></div></section><section class="cmd" id="cmd-clip.crossfade"><h3>clip.crossfade<span>edit</span></h3><p>Соединить два аудиоклипа одной дорожки в хронологическом порядке. Длина length и сдвиг центра shift в секундах. Сохраняет внешние границы. При slide=true сдвигает второй клип. auto выбирает связанную пару S-кривых по корреляции. curve задаёт форму для обоих, bend_out от −0,98 до 0,98 отражается на входе. Используйте curve_in или bend_in для независимого входа. Возвращает итоговые границы и примерную оценку сигнала до эффектов. Если не указать next, выбирается следующий доступный аудиоклип на этой дорожке. Для перехода на всех дорожках со связанными фейдами укажите linked=true.</p><div class="fields"><code>clip</code> <code>next</code> <code>length</code> <code>slide</code> <code>shift</code> <code>curve</code> <code>curve_in</code> <code>bend_out</code> <code>bend_in</code> <code>auto</code> <code>linked</code></div></section><section class="cmd" id="cmd-link.set"><h3>link.set<span>edit</span></h3><p>Создать группу связанного монтажа из 2–128 дорожек в tracks. Для изменения существующей укажите index от 1 до 64. Дорожка может состоять только в одной группе. По умолчанию связаны фейды и дубли. Для связи уровней задайте levels=true.</p><div class="fields"><code>index</code> <code>name</code> <code>tracks</code> <code>enabled</code> <code>edges</code> <code>levels</code> <code>takes</code></div></section><section class="cmd" id="cmd-link.remove"><h3>link.remove<span>edit</span></h3><p>Разъединить группу дорожек по index, сохранив микс.</p><div class="fields"><code>index</code></div></section><section class="cmd" id="cmd-link.edit"><h3>link.edit<span>edit</span></h3><p>Изменить совпадающие клипы в активной группе. Укажите mode и сдвиг by в секундах для move, duplicate, trim_left, trim_right или slip. Для gain укажите by в дБ, для split — время at и при желании радиус zero_ms, для mute — флаг mute. Для gain и mute включите levels. Команды clip.set и clip.split действуют на один клип.</p><div class="fields"><code>clip</code> <code>mode</code> <code>by</code> <code>at</code> <code>zero_ms</code> <code>mute</code></div></section><section class="cmd" id="cmd-take.store"><h3>take.store<span>edit</span></h3><p>Сохранить клип аранжировки в дубли. Учитывает связь дублей и возвращает номер pass, начиная с нуля.</p><div class="fields"><code>clip</code></div></section><section class="cmd" id="cmd-take.promote"><h3>take.promote<span>edit</span></h3><p>Перенести участок дубля pass (нумерация с нуля) в аранжировку. Время from и to задаётся в секундах, fade_ms от 0 до 100 мс, по умолчанию 5. Связанные дубли должны совпадать. Через as присвойте имя полученному клипу этой дорожки.</p><div class="fields"><code>track</code> <code>pass</code> <code>from</code> <code>to</code> <code>fade_ms</code> <code>as</code></div></section><section class="cmd" id="cmd-take.remove"><h3>take.remove<span>edit</span></h3><p>Удалить дубль pass (от нуля) на дорожке и связанных дорожках. Запись останется на диске.</p><div class="fields"><code>track</code> <code>pass</code></div></section><section class="cmd" id="cmd-notes.expression"><h3>notes.expression<span>edit</span></h3><p>Редактировать MPE у нот с заданными ids или всех, если список не указан. Каждая кривая pitch, slide и pressure задаётся как массив до 4096 точек с возрастающей долей длины phase от 0 до 1, значением value и необязательным изгибом bend от −0,98 до 0,98. Высота в полутонах от −48 до 48. Тембр и нажим от 0 до 127. Пустой массив стирает указанную кривую, остальные сохраняются.</p><div class="fields"><code>clip</code> <code>ids</code> <code>pitch</code> <code>slide</code> <code>pressure</code></div></section><section class="cmd" id="cmd-return.add"><h3>return.add<span>edit</span></h3><p>Добавить возврат, всего до 12 в проекте. Задайте kind для встроенного аудиоэффекта со 100 % обработки или оставьте цепочку пустой. Используйте ID или имя от return_c до return_l.</p><div class="fields"><code>as</code> <code>name</code> <code>kind</code></div></section><section class="cmd" id="cmd-send.set"><h3>send.set<span>edit</span></h3><p>Задать посыл с дорожки или группы. destination принимает ID или return_a…return_l. Задайте amount от 0 до 1 либо db от −100 до 0, pan от −1 до 1. pre включает отбор до фейдера, mute отключает посыл.</p><div class="fields"><code>bus</code> <code>destination</code> <code>amount</code> <code>db</code> <code>pan</code> <code>pre</code> <code>mute</code></div></section><section class="cmd" id="cmd-return.remove"><h3>return.remove<span>edit</span></h3><p>Удалить дополнительный возврат C…L. Последующие посылы и их кривые сдвинутся на одну букву, ID оставшихся возвратов сохранятся.</p><div class="fields"><code>bus</code></div></section><section class="cmd" id="cmd-gain.ride"><h3>gain.ride<span>edit</span></h3><p>Измерить дорожку или группу после фейдера и записать отдельную кривую trim. В mode укажите balance, follow или duck. Для двух последних нужен guide с ID другого канала. Без target цель определяется автоматически. Параметры floor, up, down, headroom и precision задаются в дБ, speed и hold в мс, amount, sensitivity и protect в процентах. Действующая кривая trim заменяется в указанном диапазоне, отключённая целиком.</p><div class="fields"><code>bus</code> <code>guide</code> <code>mode</code> <code>from</code> <code>to</code> <code>target</code> <code>floor</code> <code>up</code> <code>down</code> <code>amount</code> <code>speed</code> <code>hold</code> <code>sensitivity</code> <code>protect</code> <code>headroom</code> <code>precision</code></div></section><section class="cmd" id="cmd-pattern.add"><h3>pattern.add<span>edit</span></h3><p>Создать паттерн. В качестве основы можно задать clip с нотами MIDI, kit с ID дорожки ударных для восьми пустых рядов или copy с ID паттерна. Длина length от 1 до 128 шагов, grid от 1 до 16 шагов на четверть, swing от −49 до 49 процентов, color от 0 до 7.</p><div class="fields"><code>as</code> <code>name</code> <code>length</code> <code>grid</code> <code>swing</code> <code>color</code> <code>clip</code> <code>kit</code> <code>copy</code></div></section><section class="cmd" id="cmd-pattern.set"><h3>pattern.set<span>edit</span></h3><p>Изменить имя, длину, сетку, свинг и цвет. Действует на связанные клипы. При смене длины соседние повторы одной вставки сдвинутся вместе.</p><div class="fields"><code>pattern</code> <code>name</code> <code>length</code> <code>grid</code> <code>swing</code> <code>color</code></div></section><section class="cmd" id="cmd-pattern.row"><h3>pattern.row<span>edit</span></h3><p>Без row добавляет ряд с назначением track. Для правки задайте номер row от нуля. Доступны key от 0 до 127, длина cycle от 1 до 128 или 0 на весь паттерн, mute и solo. Опции clear, pulses и rotate очищают ряд, распределяют удары и сдвигают их на число шагов. Флаг remove удаляет ряд.</p><div class="fields"><code>pattern</code> <code>row</code> <code>track</code> <code>key</code> <code>name</code> <code>cycle</code> <code>mute</code> <code>solo</code> <code>clear</code> <code>pulses</code> <code>rotate</code> <code>remove</code></div></section><section class="cmd" id="cmd-pattern.write"><h3>pattern.write<span>edit</span></h3><p>Обновить шаги cells. Обязательны row и step от нуля в пределах цикла ряда. Параметры active по умолчанию true, velocity 1–127, chance 0–100 %, gate 1–800 %, shift от −49 до 49 %, repeat 1–8, pitch от −48 до 48 полутонов, release 0–127, deviation от −126 до 126.</p><div class="fields"><code>pattern</code> <code>cells</code></div></section><section class="cmd" id="cmd-pattern.insert"><h3>pattern.insert<span>edit</span></h3><p>Вставить от 1 до 64 повторов в аранжировку. Задайте одну единицу позиции из start, beat или bar. При link=false копии независимы. Для вставки в сцену используйте scene от 0 до 63 или −1 для автоматического поиска места. Псевдоним as получит первый новый клип.</p><div class="fields"><code>pattern</code> <code>start</code> <code>beat</code> <code>bar</code> <code>copies</code> <code>scene</code> <code>link</code> <code>as</code></div></section><section class="cmd" id="cmd-pattern.unique"><h3>pattern.unique<span>edit</span></h3><p>Создать отдельный вариант для одного повтора и его партий, вставленных вместе. Псевдоним as получит новый паттерн.</p><div class="fields"><code>clip</code> <code>as</code></div></section><section class="cmd" id="cmd-pattern.detach"><h3>pattern.detach<span>edit</span></h3><p>Отделить MIDI-клип от паттерна с сохранением нот.</p><div class="fields"><code>clip</code></div></section><section class="cmd" id="cmd-pattern.remove"><h3>pattern.remove<span>edit</span></h3><p>Удалить паттерн из списка. Все партии сохранятся отдельными клипами MIDI.</p><div class="fields"><code>pattern</code></div></section><section class="cmd" id="cmd-mix.balance"><h3>mix.balance<span>edit</span></h3><p>Баланс каналов по замеру from…to с учётом tail. Режим mode — relative по медиане или ориентиру focus (ID), absolute по target от −48 до −8 LUFS, peak по headroom от −24 до 0 dBTP. Отступ gap от −12 до 18 дБ. scope — tracks (дорожки) или top (прямо на мастер). exclude — массив ID. fine — массив объектов с bus и db в пределах ±12. Сила strength 0–100%, предел limit 0–18 дБ, порог floor от −70 до −30 dBFS. Пропускает возвраты и каналы с активной автоматизацией Trim. Поправки применяются ко всей длине канала. verify=true измеряет результат.</p><div class="fields"><code>from</code> <code>to</code> <code>tail</code> <code>mode</code> <code>scope</code> <code>focus</code> <code>exclude</code> <code>fine</code> <code>gap</code> <code>strength</code> <code>limit</code> <code>floor</code> <code>target</code> <code>headroom</code> <code>verify</code></div></section><section class="cmd" id="cmd-layer.import"><h3>layer.import<span>files</span></h3><p>Импортировать SFZ из папки обмена. Путь к сэмплам должен оставаться внутри каталога инструмента. По умолчанию дописывает зоны. Возвращает список неподдерживаемых параметров.</p><div class="fields"><code>track</code> <code>file</code> <code>replace</code></div></section><section class="cmd" id="cmd-layer.load"><h3>layer.load<span>files</span></h3><p>Добавить звуковой файл или аудиопоток видео из папки обмена в новую зону. Для опорной ноты берётся обозначение в имени файла или 60. Включает мультисэмплер.</p><div class="fields"><code>track</code> <code>file</code> <code>stream</code> <code>name</code> <code>root</code></div></section><section class="cmd" id="cmd-layer.add"><h3>layer.add<span>edit</span></h3><p>Создать зону из аудиоклипа (clip), дублировать зону по индексу с нуля (copy), взять пэд по ноте (key) или звук клавишного сэмплера без этих трёх полей. Дополнительные параметры задаёт layer.set.</p><div class="fields"><code>track</code> <code>clip</code> <code>copy</code> <code>key</code> <code>name</code> <code>root</code></div></section><section class="cmd" id="cmd-layer.set"><h3>layer.set<span>edit</span></h3><p>Править зону с индексом от нуля. Границы lo, hi 0–127, vel_lo и vel_hi 1–127. Фейды от краёв зоны в шагах, кривые power или gain. Шаг seq_position и длина seq_length считаются от 1. Параметр tracking в центах на клавишу. Номер group останавливает предыдущие зоны с соответствующим off_by. on_release, loop_sustain, mute и quadratic принимают true или false. Остальные параметры как в sample.set.</p><div class="fields"><code>track</code> <code>index</code> <code>name</code> <code>lo</code> <code>hi</code> <code>vel_lo</code> <code>vel_hi</code> <code>fade_key_in</code> <code>fade_key_out</code> <code>fade_vel_in</code> <code>fade_vel_out</code> <code>key_curve</code> <code>vel_curve</code> <code>seq_length</code> <code>seq_position</code> <code>group</code> <code>off_by</code> <code>mute</code> <code>on_release</code> <code>loop_sustain</code> <code>quadratic</code> <code>tracking</code> <code>mode</code> <code>start</code> <code>end</code> <code>loop_start</code> <code>loop_end</code> <code>crossfade</code> <code>gain</code> <code>pan</code> <code>tune</code> <code>root</code> <code>speed</code> <code>reverse</code> <code>attack</code> <code>decay</code> <code>sustain</code> <code>release</code> <code>velocity</code> <code>filter</code> <code>cutoff</code> <code>resonance</code> <code>choke</code> <code>fade_in</code> <code>fade_out</code></div></section><section class="cmd" id="cmd-layer.remove"><h3>layer.remove<span>edit</span></h3><p>Удалить зону. Индексы следующих зон сместятся на один. Исходные файлы сохраняются.</p><div class="fields"><code>track</code> <code>index</code></div></section><section class="cmd" id="cmd-layer.map"><h3>layer.map<span>edit</span></h3><p>Распределить все зоны по именам файлов auto (C4=60, vNN, rrNN), опорным нотам roots, последовательно chromatic, по силе velocity, с чередованием round_robin или слоями stack. first — начальная или запасная нота. fade 0–64 для roots и velocity.</p><div class="fields"><code>track</code> <code>layout</code> <code>first</code> <code>fade</code></div></section><section class="cmd" id="cmd-media.locate"><h3>media.locate<span>files</span></h3><p>Искать пропавшие исходники в корне папки обмена. Программа сравнит имена, размеры и весь декодированный звук или данные обложки. Применяются только точные совпадения. Для старых проектов используйте media.relink.</p></section><section class="cmd" id="cmd-media.relink"><h3>media.relink<span>files</span></h3><p>Заменить файл по идентификатору asset из inspect media во всех связанных объектах. Укажите file в папке обмена, при необходимости stream от нуля. Другая запись или старый проект без отпечатка потребуют allow_different=true. Обрезать существующие фрагменты нельзя.</p><div class="fields"><code>asset</code> <code>file</code> <code>stream</code> <code>allow_different</code></div></section><section class="cmd" id="cmd-effect.preset"><h3>effect.preset<span>files</span></h3><p>Применить доверенный пресет MLFX, VSTPRESET или FXP из папки обмена к подключённому плагину с тем же идентификатором. Состояние загружается в новый экземпляр. Огибающие и настройки микшера сохраняются.</p><div class="fields"><code>device</code> <code>file</code></div></section></section>
+<section id="notes"><h2>Права и ограничения</h2><p>До 256 операций на запрос. Размер запроса до 2 МиБ, ответ до 4 МиБ, редактор до 256 КиБ. Для больших списков используйте offset и limit. Импортируются обычные файлы выбранной папки. Нужные VST предварительно добавьте в каталог в настройках. Через API нельзя сканировать исполняемые модули, произвольно запускать системный код или включать запись с микрофона.</p><p>Программа не публикует сетевой порт. Сторонний помощник может передать полученную информацию своему провайдеру. Проверяйте доверие к клиенту. При ошибке conflict перечитайте status и повторно проверьте правку. При busy завершите запись или закройте другой диалог. При спорном результате измерений сохраните пробный экспорт и послушайте его перед применением.</p></section></article></main></body></html>

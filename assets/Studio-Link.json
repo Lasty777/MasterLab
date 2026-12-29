@@ -1,0 +1,29 @@
+[
+  {
+    "op": "track.add",
+    "name": "Double",
+    "as": "$double"
+  },
+  {
+    "op": "clip.copy",
+    "clip": "selected_clip",
+    "track": "$double",
+    "as": "$layer"
+  },
+  {
+    "op": "clip.set",
+    "clip": "$layer",
+    "mute": true
+  },
+  {
+    "op": "link.set",
+    "name": "A + B",
+    "tracks": [
+      "selected_track",
+      "$double"
+    ],
+    "edges": true,
+    "levels": false,
+    "takes": false
+  }
+]

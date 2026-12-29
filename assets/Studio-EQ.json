@@ -1,0 +1,24 @@
+[
+  {
+    "op": "effect.add",
+    "bus": "master",
+    "kind": "eq",
+    "as": "$tone"
+  },
+  {
+    "op": "eq.band",
+    "device": "$tone",
+    "band": 2,
+    "hz": 310,
+    "db": -1.5,
+    "q": 1.1
+  },
+  {
+    "op": "eq.band",
+    "device": "$tone",
+    "band": 7,
+    "type": "high_shelf",
+    "hz": 9500,
+    "db": 0.8
+  }
+]

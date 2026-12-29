@@ -1,0 +1,41 @@
+[
+  {
+    "op": "notes.expression",
+    "clip": "selected_clip",
+    "slide": [
+      {
+        "phase": 0,
+        "value": 55,
+        "bend": -0.22
+      },
+      {
+        "phase": 0.42,
+        "value": 94,
+        "bend": 0.35
+      },
+      {
+        "phase": 1,
+        "value": 64
+      }
+    ],
+    "pressure": [
+      {
+        "phase": 0,
+        "value": 0
+      },
+      {
+        "phase": 0.18,
+        "value": 68
+      },
+      {
+        "phase": 0.81,
+        "value": 84,
+        "bend": -0.2
+      },
+      {
+        "phase": 1,
+        "value": 16
+      }
+    ]
+  }
+]

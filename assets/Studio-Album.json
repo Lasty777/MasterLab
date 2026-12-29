@@ -1,0 +1,17 @@
+[
+  {
+    "op": "album.set",
+    "artist": "Artist",
+    "title": "Album",
+    "date": "2026"
+  },
+  {
+    "op": "album.append",
+    "files": [
+      "A.wav",
+      "B.wav"
+    ],
+    "gap": -1,
+    "match": true
+  }
+]

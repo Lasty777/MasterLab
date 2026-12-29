@@ -1,0 +1,20 @@
+[
+  {
+    "op": "id.bind",
+    "kind": "track",
+    "index": 0,
+    "as": "$a"
+  },
+  {
+    "op": "id.bind",
+    "kind": "track",
+    "index": 1,
+    "as": "$b"
+  },
+  {
+    "op": "track.align",
+    "track": "$b",
+    "anchor": "$a",
+    "window_ms": 25
+  }
+]

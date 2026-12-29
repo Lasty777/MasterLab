@@ -1,0 +1,17 @@
+[
+  {
+    "op": "clip.slice",
+    "clip": "selected_clip",
+    "as": "$kit",
+    "clip_as": "$pattern",
+    "count": 16,
+    "root": 36
+  },
+  {
+    "op": "sample.set",
+    "track": "$kit",
+    "key": 36,
+    "name": "01",
+    "fade_out": 2
+  }
+]

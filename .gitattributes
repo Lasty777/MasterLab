@@ -1,0 +1,14 @@
+* text=auto eol=lf
+*.ps1 text eol=crlf
+*.sh text eol=lf
+*.png binary
+*.ico binary
+*.icns binary
+*.ttf binary
+*.gz binary
+*.xz binary
+third_party/** linguist-vendored
+assets/** linguist-documentation
+assets/*.html linguist-generated
+assets/*.png linguist-generated
+src/ui/icons.hpp linguist-generated

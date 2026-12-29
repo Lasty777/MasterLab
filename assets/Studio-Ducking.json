@@ -1,0 +1,29 @@
+[
+  {
+    "op": "id.bind",
+    "kind": "track",
+    "index": 0,
+    "as": "$voice"
+  },
+  {
+    "op": "id.bind",
+    "kind": "track",
+    "index": 1,
+    "as": "$bed"
+  },
+  {
+    "op": "mod.add",
+    "bus": "$bed",
+    "wave": "follower",
+    "source": "$voice",
+    "target": "volume",
+    "attack": 7,
+    "release": 280,
+    "highpass": 100,
+    "floor": -48,
+    "ceiling": -17,
+    "relative": true,
+    "low": 0,
+    "high": -8
+  }
+]

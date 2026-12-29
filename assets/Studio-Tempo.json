@@ -1,0 +1,31 @@
+[
+  {
+    "op": "tempo.replace",
+    "points": [
+      {
+        "beat": 0,
+        "bpm": 100,
+        "ramp": true
+      },
+      {
+        "beat": 16,
+        "bpm": 128,
+        "numerator": 7,
+        "denominator": 8
+      },
+      {
+        "beat": 30,
+        "bpm": 120,
+        "numerator": 4,
+        "denominator": 4
+      }
+    ],
+    "move_automation": true,
+    "move_markers": true
+  },
+  {
+    "op": "marker.add",
+    "bar": 5,
+    "title": "7/8"
+  }
+]

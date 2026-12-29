@@ -1,0 +1,42 @@
+{
+  "action": "batch",
+  "starter": "speech",
+  "ops": [
+    {
+      "op": "id.bind",
+      "kind": "track",
+      "index": 0,
+      "as": "$lead"
+    },
+    {
+      "op": "media.import",
+      "track": "$lead",
+      "file": "Voice.mp4"
+    },
+    {
+      "op": "master.level",
+      "target": -16,
+      "ceiling": -1.5
+    }
+  ],
+  "save": {
+    "name": "Session",
+    "collect": true
+  },
+  "measure": {
+    "type": "quality"
+  },
+  "exports": [
+    {
+      "name": "Voice",
+      "format": 1,
+      "verify": true,
+      "report": true
+    },
+    {
+      "name": "Preview",
+      "format": 6,
+      "verify": true
+    }
+  ]
+}

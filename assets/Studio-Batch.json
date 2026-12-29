@@ -1,0 +1,43 @@
+{
+  "action": "batch",
+  "ops": [
+    {
+      "op": "project.set",
+      "title": "Studio master"
+    },
+    {
+      "op": "track.add",
+      "as": "$audio"
+    },
+    {
+      "op": "media.import",
+      "track": "$audio",
+      "file": "Input.wav"
+    },
+    {
+      "op": "master.level",
+      "target": -16,
+      "ceiling": -1
+    }
+  ],
+  "measure": {
+    "type": "quality"
+  },
+  "save": {
+    "name": "Master",
+    "collect": true
+  },
+  "exports": [
+    {
+      "name": "Master",
+      "format": 1,
+      "verify": true,
+      "report": true
+    },
+    {
+      "name": "Preview",
+      "format": 7,
+      "verify": true
+    }
+  ]
+}

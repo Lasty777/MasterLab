@@ -1,0 +1,11 @@
+[
+  {
+    "op": "clip.repair",
+    "clip": "selected_clip",
+    "mode": "hum",
+    "mains": 50,
+    "harmonics": 6,
+    "bandwidth": 1.5,
+    "amount": 0.86
+  }
+]

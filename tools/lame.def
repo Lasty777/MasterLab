@@ -1,0 +1,19 @@
+LIBRARY libmp3lame
+EXPORTS
+lame_init
+lame_close
+lame_set_num_channels
+lame_set_brate
+lame_set_in_samplerate
+lame_set_out_samplerate
+lame_set_num_samples
+lame_set_quality
+lame_set_bWriteVbrTag
+lame_get_lametag_frame
+lame_init_params
+lame_encode_buffer_interleaved_ieee_float
+lame_encode_flush
+lame_mp3_tags_fid
+id3tag_init
+id3tag_set_title
+id3tag_set_artist

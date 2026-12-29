@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="226" viewBox="0 0 1200 226" role="img" aria-labelledby="name">
+  <title id="name">MasterLab Studio 2.0</title>
+  <defs>
+    <linearGradient id="slate" x2="1" y2="0.35">
+      <stop stop-color="#181f2d"/>
+      <stop offset=".48" stop-color="#101622"/>
+      <stop offset="1" stop-color="#111523"/>
+    </linearGradient>
+    <linearGradient id="signal" gradientUnits="userSpaceOnUse" x1="563" y1="0" x2="1200" y2="0">
+      <stop stop-color="#65f5d1" stop-opacity="0"/>
+      <stop offset=".17" stop-color="#5aefc5"/>
+      <stop offset=".43" stop-color="#72e6f4"/>
+      <stop offset=".63" stop-color="#8fbcff"/>
+      <stop offset=".88" stop-color="#c59bff"/>
+      <stop offset="1" stop-color="#ad8afc"/>
+    </linearGradient>
+    <linearGradient id="bars" gradientUnits="userSpaceOnUse" x1="54" x2="168">
+      <stop stop-color="#5fefbe"/>
+      <stop offset=".44" stop-color="#7ce7ee"/>
+      <stop offset=".78" stop-color="#acafff"/>
+      <stop offset="1" stop-color="#d19aff"/>
+    </linearGradient>
+    <radialGradient id="aura">
+      <stop stop-color="#40548a" stop-opacity=".38"/>
+      <stop offset="1" stop-color="#263d6f" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" width="42" height="36" x="6" y="5" patternUnits="userSpaceOnUse">
+      <path d="M0 36V0h42" stroke="#a8cffb" stroke-opacity=".16" fill="none"/>
+      <path d="M0 1h2" stroke="#ccdeff" stroke-opacity=".3" stroke-width="2"/>
+    </pattern>
+    <linearGradient id="fade">
+      <stop stop-color="white" stop-opacity="0"/>
+      <stop offset=".35" stop-color="white"/>
+    </linearGradient>
+    <mask id="plate"><rect x="540" width="660" height="226" fill="url(#fade)"/></mask>
+    <clipPath id="frame"><rect width="1200" height="226" rx="22"/></clipPath>
+  </defs>
+  <g clip-path="url(#frame)">
+    <rect width="1200" height="226" fill="url(#slate)"/>
+    <ellipse cx="903" cy="112" rx="407" ry="176" fill="url(#aura)"/>
+    <rect width="1200" height="226" fill="url(#grid)" mask="url(#plate)"/>
+    <g fill="none" stroke="url(#signal)" stroke-width="1.6" stroke-linecap="round">
+      <path opacity="0.3" d="M520 113 C578 113 589 142 645 97 S710 83 768 136 S856 229 919 82 S1003 -23 1069 110 S1146 197 1210 98"/>
+      <path opacity="0.4" d="M520 113 C578 113.2 589 140.4 645 98 S710 86.3 768 132.6 S856 220.7 919 86.1 S1003 -14.6 1069 107.4 S1146 192.7 1210 99"/>
+      <path opacity="0.4" d="M520 113 C578 113.4 589 138.9 645 99.1 S710 89.7 768 129.3 S856 212.4 919 90.3 S1003 -6.2 1069 104.7 S1146 188.4 1210 100"/>
+      <path opacity="0.4" d="M520 113 C578 113.7 589 137.3 645 100.1 S710 93 768 125.9 S856 204.1 919 94.4 S1003 2.2 1069 102.1 S1146 184.1 1210 101"/>
+      <path opacity="0.4" d="M520 113 C578 113.9 589 135.8 645 101.1 S710 96.3 768 122.5 S856 195.8 919 98.6 S1003 10.6 1069 99.5 S1146 179.8 1210 102"/>
+      <path opacity="0.5" d="M520 113 C578 114.1 589 134.2 645 102.2 S710 99.7 768 119.1 S856 187.5 919 102.7 S1003 19 1069 96.9 S1146 175.5 1210 103"/>
+      <path opacity="0.5" d="M520 113 C578 114.3 589 132.7 645 103.2 S710 103 768 115.8 S856 179.2 919 106.9 S1003 27.4 1069 94.2 S1146 171.2 1210 104"/>
+      <path opacity="0.6" d="M520 113 C578 114.6 589 131.1 645 104.3 S710 106.3 768 112.4 S856 170.9 919 111 S1003 35.9 1069 91.6 S1146 166.9 1210 105"/>
+      <path opacity="0.6" d="M520 113 C578 114.8 589 129.6 645 105.3 S710 109.7 768 109 S856 162.6 919 115.2 S1003 44.3 1069 89 S1146 162.6 1210 106"/>
+      <path opacity="0.7" d="M520 113 C578 115 589 128 645 106.3 S710 113 768 105.7 S856 154.3 919 119.3 S1003 52.7 1069 86.3 S1146 158.3 1210 107"/>
+      <path opacity="0.7" d="M520 113 C578 115.2 589 126.4 645 107.4 S710 116.3 768 102.3 S856 146 919 123.5 S1003 61.1 1069 83.7 S1146 154 1210 108"/>
+      <path opacity="0.7" d="M520 113 C578 115.4 589 124.9 645 108.4 S710 119.7 768 98.9 S856 137.7 919 127.6 S1003 69.5 1069 81.1 S1146 149.7 1210 109"/>
+      <path opacity="0.8" d="M520 113 C578 115.7 589 123.3 645 109.4 S710 123 768 95.6 S856 129.4 919 131.8 S1003 77.9 1069 78.4 S1146 145.4 1210 110"/>
+      <path opacity="0.8" d="M520 113 C578 115.9 589 121.8 645 110.5 S710 126.3 768 92.2 S856 121.1 919 135.9 S1003 86.3 1069 75.8 S1146 141.1 1210 111"/>
+      <path opacity="0.8" d="M520 113 C578 116.1 589 120.2 645 111.5 S710 129.7 768 88.8 S856 112.9 919 140.1 S1003 94.7 1069 73.2 S1146 136.9 1210 112"/>
+      <path opacity="0.8" d="M520 113 C578 116.3 589 118.7 645 112.6 S710 133 768 85.4 S856 104.6 919 144.2 S1003 103.1 1069 70.6 S1146 132.6 1210 113"/>
+      <path opacity="0.7" d="M520 113 C578 116.6 589 117.1 645 113.6 S710 136.3 768 82.1 S856 96.3 919 148.4 S1003 111.5 1069 67.9 S1146 128.3 1210 114"/>
+      <path opacity="0.7" d="M520 113 C578 116.8 589 115.6 645 114.6 S710 139.7 768 78.7 S856 88 919 152.5 S1003 119.9 1069 65.3 S1146 124 1210 115"/>
+      <path opacity="0.7" d="M520 113 C578 117 589 114 645 115.7 S710 143 768 75.3 S856 79.7 919 156.7 S1003 128.3 1069 62.7 S1146 119.7 1210 116"/>
+      <path opacity="0.6" d="M520 113 C578 117.2 589 112.4 645 116.7 S710 146.3 768 72 S856 71.4 919 160.8 S1003 136.7 1069 60 S1146 115.4 1210 117"/>
+      <path opacity="0.6" d="M520 113 C578 117.4 589 110.9 645 117.7 S710 149.7 768 68.6 S856 63.1 919 165 S1003 145.1 1069 57.4 S1146 111.1 1210 118"/>
+      <path opacity="0.5" d="M520 113 C578 117.7 589 109.3 645 118.8 S710 153 768 65.2 S856 54.8 919 169.1 S1003 153.6 1069 54.8 S1146 106.8 1210 119"/>
+      <path opacity="0.5" d="M520 113 C578 117.9 589 107.8 645 119.8 S710 156.3 768 61.9 S856 46.5 919 173.3 S1003 162 1069 52.1 S1146 102.5 1210 120"/>
+      <path opacity="0.4" d="M520 113 C578 118.1 589 106.2 645 120.9 S710 159.7 768 58.5 S856 38.2 919 177.4 S1003 170.4 1069 49.5 S1146 98.2 1210 121"/>
+      <path opacity="0.4" d="M520 113 C578 118.3 589 104.7 645 121.9 S710 163 768 55.1 S856 29.9 919 181.6 S1003 178.8 1069 46.9 S1146 93.9 1210 122"/>
+      <path opacity="0.4" d="M520 113 C578 118.6 589 103.1 645 122.9 S710 166.3 768 51.7 S856 21.6 919 185.7 S1003 187.2 1069 44.3 S1146 89.6 1210 123"/>
+      <path opacity="0.4" d="M520 113 C578 118.8 589 101.6 645 124 S710 169.7 768 48.4 S856 13.3 919 189.9 S1003 195.6 1069 41.6 S1146 85.3 1210 124"/>
+      <path opacity="0.3" d="M520 113 C578 119 589 100 645 125 S710 173 768 45 S856 5 919 194 S1003 204 1069 39 S1146 81 1210 125"/>
+    </g>
+    <path d="M60 105v16 M77 85v56 M94 64v98 M111 78v70 M128 101v24 M145 83v60 M162 104v18" stroke="url(#bars)" stroke-width="11" stroke-linecap="round"/>
+    <g font-family="Inter, 'Segoe UI', Arial, sans-serif">
+      <text x="202" y="124" font-size="78" textLength="333" lengthAdjust="spacingAndGlyphs" font-weight="700" letter-spacing="-4" fill="#f3f7ff">MasterLab</text>
+      <text x="208" y="164" font-size="19" letter-spacing="7" font-weight="600" fill="#b4c6df">STUDIO</text>
+      <path d="M356 157h47" stroke="#55657d" stroke-width="2"/>
+      <text x="420" y="164" font-size="20" font-weight="600" letter-spacing="2" fill="#77e4ce">2.0</text>
+    </g>
+  </g>
+</svg>

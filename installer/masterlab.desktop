@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=MasterLab
+GenericName=Audio production studio
+GenericName[ru]=Студия звукозаписи
+Comment=Record, arrange, mix and master audio
+Comment[ru]=Запись, монтаж, сведение и мастеринг
+Exec=/opt/masterlab/MasterLab %F
+Icon=studio.masterlab.Desktop
+Terminal=false
+StartupNotify=true
+Categories=AudioVideo;Audio;Music;AudioVideoEditing;Midi;Mixer;
+MimeType=application/x-masterlab-project;

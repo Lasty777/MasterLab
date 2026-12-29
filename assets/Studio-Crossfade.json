@@ -1,0 +1,9 @@
+[
+  {
+    "op": "clip.crossfade",
+    "clip": "selected_clip",
+    "slide": true,
+    "length": 0.15,
+    "auto": true
+  }
+]

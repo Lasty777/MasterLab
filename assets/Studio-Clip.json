@@ -1,0 +1,31 @@
+[
+  {
+    "op": "envelope.set",
+    "clip": "selected_clip",
+    "target": "gain",
+    "period": 1,
+    "offset": 0,
+    "enabled": true,
+    "loop": true,
+    "points": [
+      {
+        "phase": 0,
+        "value": -7,
+        "bend": 0.4
+      },
+      {
+        "phase": 0.36,
+        "value": 0,
+        "bend": -0.2
+      },
+      {
+        "phase": 0.9,
+        "value": 0
+      },
+      {
+        "phase": 1,
+        "value": -7
+      }
+    ]
+  }
+]

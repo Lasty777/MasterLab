@@ -1,0 +1,12 @@
+[
+  {
+    "op": "mix.balance",
+    "mode": "relative",
+    "scope": "tracks",
+    "strength": 60,
+    "limit": 5,
+    "headroom": -3,
+    "floor": -55,
+    "verify": true
+  }
+]
